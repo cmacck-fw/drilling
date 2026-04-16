@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: The Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .btn-option { transition: all 0.2s ease-in-out; }
+        .btn-option:active { transform: scale(0.95); }
+        /* Scrollbar styling for main menu */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-slate-700 border-2 border-slate-300 hover:bg-slate-50 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-slate-700 border-2 border-slate-300 hover:bg-slate-50 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-slate-200 mt-12 sm:mt-0">
+        
+        <!-- Header -->
+        <div class="bg-slate-800 text-white p-6 text-center relative transition-colors duration-500" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">🔄 The Converter</h1>
+            <p class="text-slate-200 text-lg font-bold" id="ui-subtitle">Skill 3: Unit Conversion</p>
+        </div>
+
+        <!-- SECTION SELECT SCREEN -->
+        <div id="section-screen" class="p-6 pop">
+            <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-section">Select a Category:</h2>
+            <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-2" id="section-buttons-container">
+                <!-- Section Buttons injected via JS -->
+            </div>
+        </div>
+
+        <!-- ROUND SELECT SCREEN -->
+        <div id="round-screen" class="p-6 pop hidden">
+            <button onclick="showSections()" class="mb-4 text-slate-500 hover:text-slate-800 font-bold flex items-center gap-2 transition">
+                ⬅️ <span id="ui-back-sections">Back to Categories</span>
+            </button>
+            <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-round">Select a Round:</h2>
+            <div class="space-y-3" id="round-buttons-container">
+                <!-- Round Buttons injected via JS -->
+            </div>
+        </div>
+
+        <!-- GAME AREA SCREEN -->
+        <div class="p-6 text-center pop hidden" id="game-area">
+            
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-gray-500 font-bold" id="question-counter">Question 1 / 5</span>
+                <div class="flex gap-2">
+                    <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                        ⏱️ 0.0s
+                    </div>
+                    <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                        Score: 0 ⭐
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-gray-600 mb-2 font-bold" id="ui-instruction">Convert this to the standard SI unit:</p>
+            
+            <!-- The Value to Convert -->
+            <div class="text-4xl sm:text-5xl font-black tracking-wide text-gray-800 mb-8 py-6 bg-gray-50 rounded-xl border-2 border-gray-200 shadow-inner" id="target-value">
+                500 g
+            </div>
+
+            <!-- Options Grid -->
+            <div class="grid grid-cols-2 gap-4 mb-6" id="options-container">
+                <!-- Option Buttons injected via JS -->
+            </div>
+
+            <!-- Next Button -->
+            <button id="next-btn" onclick="nextQuestion()" 
+                class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 active:translate-y-0">
+                Next Question ➡️
+            </button>
+
+            <!-- Feedback Message (Solution) -->
+            <div id="feedback-box" class="mt-6 p-4 rounded-xl hidden text-lg font-bold">
+                <!-- Feedback text goes here -->
+            </div>
+        </div>
+
+        <!-- ROUND COMPLETE SCREEN -->
+        <div id="result-screen" class="p-8 text-center hidden pop">
+            <div class="text-6xl mb-4">🌟</div>
+            <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Round Complete!</h2>
+            <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/5.</p>
+            <div class="bg-blue-50 text-blue-700 font-black text-2xl py-3 rounded-xl mb-6 border-2 border-blue-200" id="round-time">
+                ⏱️ Time: 0.0s
+            </div>
+            
+            <div class="space-y-3">
+                <button onclick="showRounds(activeSectionIndex)" id="ui-btn-rounds"
+                    class="w-full bg-slate-700 hover:bg-slate-800 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                    Back to Rounds 🔄
+                </button>
+                <button onclick="showSections()" id="ui-btn-menu"
+                    class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-xl shadow transition">
+                    Change Category 📚
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Dictionary for Bilingual Support
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "🔄 The Converter",
+                subtitle: "Skill 3: Unit Conversion",
+                selectSection: "Select a Category:",
+                backSections: "Back to Categories",
+                selectRound: "Select a Round:",
+                questionPrefix: "Question",
+                scorePrefix: "Score:",
+                instruction: "Convert this to the standard SI unit:",
+                btnNext: "Next Question ➡️",
+                btnFinish: "Finish Round 🏁",
+                btnHome: "Home",
+                msgCorrect: "Correct! 🎉",
+                msgIncorrect: "Oops! Not quite.",
+                solPrefix: "💡 <b>Solution:</b><br>",
+                roundComplete: "Round Complete!",
+                roundScore: "You scored <b>{score}/{total}</b> this round.",
+                timeTaken: "⏱️ Time: {time}s",
+                btnRounds: "Back to Rounds 🔄",
+                btnMenu: "Change Category 📚"
+            },
+            zh: {
+                langBtn: "English",
+                title: "🔄 單位轉換器",
+                subtitle: "技能 3：單位轉換",
+                selectSection: "選擇一個類別：",
+                backSections: "返回類別",
+                selectRound: "選擇一個回合：",
+                questionPrefix: "問題",
+                scorePrefix: "分數:",
+                instruction: "將此數值轉換為標準 SI 單位：",
+                btnNext: "下一題 ➡️",
+                btnFinish: "完成回合 🏁",
+                btnHome: "主目錄",
+                msgCorrect: "正確！🎉",
+                msgIncorrect: "哎呀！不完全對。",
+                solPrefix: "💡 <b>解法：</b><br>",
+                roundComplete: "回合完成！",
+                roundScore: "你在本回合獲得 <b>{score}/{total}</b> 分。",
+                timeTaken: "⏱️ 時間：{time}秒",
+                btnRounds: "返回回合選擇 🔄",
+                btnMenu: "更改類別 📚"
+            }
+        };
+
+        // Game Data organized into Sections > Rounds > Questions
+        const gameData = [
+            {
+                id: "length", icon: "📏", color: "bg-emerald-600", border: "border-emerald-200", hover: "hover:bg-emerald-50", text: "text-emerald-700",
+                title_en: "1: Length", title_zh: "1：長度",
+                rounds: [
+                    {
+                        title_en: "Round 1: cm to m", title_zh: "回合 1：cm 到 m",
+                        questions: [
+                            { val: "150 cm", ans_index: 1, options: ["15 m", "1.5 m", "0.15 m", "1500 m"], sol_en: "1 m = 100 cm.<br>150 ÷ 100 = <b>1.5 m</b>", sol_zh: "1 m = 100 cm。<br>150 ÷ 100 = <b>1.5 m</b>" },
+                            { val: "45 cm", ans_index: 2, options: ["4.5 m", "450 m", "0.45 m", "0.045 m"], sol_en: "1 m = 100 cm.<br>45 ÷ 100 = <b>0.45 m</b>", sol_zh: "1 m = 100 cm。<br>45 ÷ 100 = <b>0.45 m</b>" },
+                            { val: "5 cm", ans_index: 3, options: ["0.5 m", "50 m", "500 m", "0.05 m"], sol_en: "1 m = 100 cm.<br>5 ÷ 100 = <b>0.05 m</b>", sol_zh: "1 m = 100 cm。<br>5 ÷ 100 = <b>0.05 m</b>" },
+                            { val: "200 cm", ans_index: 0, options: ["2 m", "0.2 m", "20 m", "0.02 m"], sol_en: "1 m = 100 cm.<br>200 ÷ 100 = <b>2 m</b>", sol_zh: "1 m = 100 cm。<br>200 ÷ 100 = <b>2 m</b>" },
+                            { val: "12 cm", ans_index: 2, options: ["1.2 m", "120 m", "0.12 m", "0.012 m"], sol_en: "1 m = 100 cm.<br>12 ÷ 100 = <b>0.12 m</b>", sol_zh: "1 m = 100 cm。<br>12 ÷ 100 = <b>0.12 m</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 2: mm & km to m", title_zh: "回合 2：mm 與 km 到 m",
+                        questions: [
+                            { val: "80 mm", ans_index: 1, options: ["0.8 m", "0.08 m", "8 m", "800 m"], sol_en: "1 m = 1000 mm.<br>80 ÷ 1000 = <b>0.08 m</b>", sol_zh: "1 m = 1000 mm。<br>80 ÷ 1000 = <b>0.08 m</b>" },
+                            { val: "3 km", ans_index: 3, options: ["300 m", "30 m", "0.003 m", "3000 m"], sol_en: "1 km = 1000 m.<br>3 × 1000 = <b>3000 m</b>", sol_zh: "1 km = 1000 m。<br>3 × 1000 = <b>3000 m</b>" },
+                            { val: "15 mm", ans_index: 1, options: ["0.15 m", "0.015 m", "1.5 m", "150 m"], sol_en: "1 m = 1000 mm.<br>15 ÷ 1000 = <b>0.015 m</b>", sol_zh: "1 m = 1000 mm。<br>15 ÷ 1000 = <b>0.015 m</b>" },
+                            { val: "2.5 km", ans_index: 2, options: ["250 m", "25 m", "2500 m", "0.0025 m"], sol_en: "1 km = 1000 m.<br>2.5 × 1000 = <b>2500 m</b>", sol_zh: "1 km = 1000 m。<br>2.5 × 1000 = <b>2500 m</b>" },
+                            { val: "500 mm", ans_index: 0, options: ["0.5 m", "5 m", "0.05 m", "50 m"], sol_en: "1 m = 1000 mm.<br>500 ÷ 1000 = <b>0.5 m</b>", sol_zh: "1 m = 1000 mm。<br>500 ÷ 1000 = <b>0.5 m</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 3: Tricky Lengths", title_zh: "回合 3：進階長度",
+                        questions: [
+                            { val: "0.5 km", ans_index: 0, options: ["500 m", "50 m", "5 m", "5000 m"], sol_en: "1 km = 1000 m.<br>0.5 × 1000 = <b>500 m</b>", sol_zh: "1 km = 1000 m。<br>0.5 × 1000 = <b>500 m</b>" },
+                            { val: "1200 mm", ans_index: 1, options: ["12 m", "1.2 m", "0.12 m", "120 m"], sol_en: "1 m = 1000 mm.<br>1200 ÷ 1000 = <b>1.2 m</b>", sol_zh: "1 m = 1000 mm。<br>1200 ÷ 1000 = <b>1.2 m</b>" },
+                            { val: "0.4 cm", ans_index: 3, options: ["0.04 m", "4 m", "0.4 m", "0.004 m"], sol_en: "1 m = 100 cm.<br>0.4 ÷ 100 = <b>0.004 m</b>", sol_zh: "1 m = 100 cm。<br>0.4 ÷ 100 = <b>0.004 m</b>" },
+                            { val: "4500 cm", ans_index: 2, options: ["4.5 m", "450 m", "45 m", "0.45 m"], sol_en: "1 m = 100 cm.<br>4500 ÷ 100 = <b>45 m</b>", sol_zh: "1 m = 100 cm。<br>4500 ÷ 100 = <b>45 m</b>" },
+                            { val: "0.02 km", ans_index: 2, options: ["2 m", "0.2 m", "20 m", "200 m"], sol_en: "1 km = 1000 m.<br>0.02 × 1000 = <b>20 m</b>", sol_zh: "1 km = 1000 m。<br>0.02 × 1000 = <b>20 m</b>" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "mass", icon: "⚖️", color: "bg-blue-600", border: "border-blue-200", hover: "hover:bg-blue-50", text: "text-blue-700",
+                title_en: "2: Mass", title_zh: "2：質量",
+                rounds: [
+                    {
+                        title_en: "Round 1: Basic g to kg", title_zh: "回合 1：基本 g 到 kg",
+                        questions: [
+                            { val: "500 g", ans_index: 2, options: ["50 kg", "5 kg", "0.5 kg", "0.05 kg"], sol_en: "1 kg = 1000 g.<br>500 ÷ 1000 = <b>0.5 kg</b>", sol_zh: "1 kg = 1000 g。<br>500 ÷ 1000 = <b>0.5 kg</b>" },
+                            { val: "2000 g", ans_index: 0, options: ["2 kg", "20 kg", "0.2 kg", "200 kg"], sol_en: "1 kg = 1000 g.<br>2000 ÷ 1000 = <b>2 kg</b>", sol_zh: "1 kg = 1000 g。<br>2000 ÷ 1000 = <b>2 kg</b>" },
+                            { val: "250 g", ans_index: 1, options: ["2.5 kg", "0.25 kg", "25 kg", "0.025 kg"], sol_en: "1 kg = 1000 g.<br>250 ÷ 1000 = <b>0.25 kg</b>", sol_zh: "1 kg = 1000 g。<br>250 ÷ 1000 = <b>0.25 kg</b>" },
+                            { val: "1500 g", ans_index: 3, options: ["15 kg", "0.15 kg", "150 kg", "1.5 kg"], sol_en: "1 kg = 1000 g.<br>1500 ÷ 1000 = <b>1.5 kg</b>", sol_zh: "1 kg = 1000 g。<br>1500 ÷ 1000 = <b>1.5 kg</b>" },
+                            { val: "100 g", ans_index: 1, options: ["1 kg", "0.1 kg", "10 kg", "0.01 kg"], sol_en: "1 kg = 1000 g.<br>100 ÷ 1000 = <b>0.1 kg</b>", sol_zh: "1 kg = 1000 g。<br>100 ÷ 1000 = <b>0.1 kg</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 2: Small g to kg", title_zh: "回合 2：少量 g 到 kg",
+                        questions: [
+                            { val: "50 g", ans_index: 1, options: ["0.5 kg", "0.05 kg", "5 kg", "0.005 kg"], sol_en: "1 kg = 1000 g.<br>50 ÷ 1000 = <b>0.05 kg</b>", sol_zh: "1 kg = 1000 g。<br>50 ÷ 1000 = <b>0.05 kg</b>" },
+                            { val: "5 g", ans_index: 3, options: ["0.5 kg", "0.05 kg", "50 kg", "0.005 kg"], sol_en: "1 kg = 1000 g.<br>5 ÷ 1000 = <b>0.005 kg</b>", sol_zh: "1 kg = 1000 g。<br>5 ÷ 1000 = <b>0.005 kg</b>" },
+                            { val: "12 g", ans_index: 0, options: ["0.012 kg", "0.12 kg", "1.2 kg", "0.0012 kg"], sol_en: "1 kg = 1000 g.<br>12 ÷ 1000 = <b>0.012 kg</b>", sol_zh: "1 kg = 1000 g。<br>12 ÷ 1000 = <b>0.012 kg</b>" },
+                            { val: "8 g", ans_index: 2, options: ["0.8 kg", "0.08 kg", "0.008 kg", "80 kg"], sol_en: "1 kg = 1000 g.<br>8 ÷ 1000 = <b>0.008 kg</b>", sol_zh: "1 kg = 1000 g。<br>8 ÷ 1000 = <b>0.008 kg</b>" },
+                            { val: "45 g", ans_index: 1, options: ["0.45 kg", "0.045 kg", "4.5 kg", "450 kg"], sol_en: "1 kg = 1000 g.<br>45 ÷ 1000 = <b>0.045 kg</b>", sol_zh: "1 kg = 1000 g。<br>45 ÷ 1000 = <b>0.045 kg</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 3: Decimals & Mix", title_zh: "回合 3：小數與混合",
+                        questions: [
+                            { val: "45.5 g", ans_index: 2, options: ["0.455 kg", "0.00455 kg", "0.0455 kg", "4.55 kg"], sol_en: "1 kg = 1000 g.<br>45.5 ÷ 1000 = <b>0.0455 kg</b>", sol_zh: "1 kg = 1000 g。<br>45.5 ÷ 1000 = <b>0.0455 kg</b>" },
+                            { val: "0.2 g", ans_index: 1, options: ["0.02 kg", "0.0002 kg", "0.002 kg", "200 kg"], sol_en: "1 kg = 1000 g.<br>0.2 ÷ 1000 = <b>0.0002 kg</b>", sol_zh: "1 kg = 1000 g。<br>0.2 ÷ 1000 = <b>0.0002 kg</b>" },
+                            { val: "3500 g", ans_index: 3, options: ["35 kg", "0.35 kg", "350 kg", "3.5 kg"], sol_en: "1 kg = 1000 g.<br>3500 ÷ 1000 = <b>3.5 kg</b>", sol_zh: "1 kg = 1000 g。<br>3500 ÷ 1000 = <b>3.5 kg</b>" },
+                            { val: "1.5 g", ans_index: 0, options: ["0.0015 kg", "0.015 kg", "0.15 kg", "1500 kg"], sol_en: "1 kg = 1000 g.<br>1.5 ÷ 1000 = <b>0.0015 kg</b>", sol_zh: "1 kg = 1000 g。<br>1.5 ÷ 1000 = <b>0.0015 kg</b>" },
+                            { val: "99 g", ans_index: 2, options: ["0.99 kg", "9.9 kg", "0.099 kg", "0.0099 kg"], sol_en: "1 kg = 1000 g.<br>99 ÷ 1000 = <b>0.099 kg</b>", sol_zh: "1 kg = 1000 g。<br>99 ÷ 1000 = <b>0.099 kg</b>" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "time", icon: "⏱️", color: "bg-amber-500", border: "border-amber-200", hover: "hover:bg-amber-50", text: "text-amber-700",
+                title_en: "3: Time", title_zh: "3：時間",
+                rounds: [
+                    {
+                        title_en: "Round 1: mins to s", title_zh: "回合 1：分鐘 到 秒",
+                        questions: [
+                            { val: "2 mins", ans_index: 0, options: ["120 s", "200 s", "60 s", "2000 s"], sol_en: "1 min = 60 s.<br>2 × 60 = <b>120 s</b>", sol_zh: "1 分鐘 = 60 秒。<br>2 × 60 = <b>120 s</b>" },
+                            { val: "5 mins", ans_index: 2, options: ["500 s", "250 s", "300 s", "150 s"], sol_en: "1 min = 60 s.<br>5 × 60 = <b>300 s</b>", sol_zh: "1 分鐘 = 60 秒。<br>5 × 60 = <b>300 s</b>" },
+                            { val: "10 mins", ans_index: 1, options: ["1000 s", "600 s", "3600 s", "60 s"], sol_en: "1 min = 60 s.<br>10 × 60 = <b>600 s</b>", sol_zh: "1 分鐘 = 60 秒。<br>10 × 60 = <b>600 s</b>" },
+                            { val: "1.5 mins", ans_index: 3, options: ["150 s", "60 s", "120 s", "90 s"], sol_en: "1 min = 60 s.<br>1.5 × 60 = <b>90 s</b>", sol_zh: "1 分鐘 = 60 秒。<br>1.5 × 60 = <b>90 s</b>" },
+                            { val: "0.5 mins", ans_index: 0, options: ["30 s", "50 s", "15 s", "60 s"], sol_en: "1 min = 60 s.<br>0.5 × 60 = <b>30 s</b>", sol_zh: "1 分鐘 = 60 秒。<br>0.5 × 60 = <b>30 s</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 2: hours to s", title_zh: "回合 2：小時 到 秒",
+                        questions: [
+                            { val: "1 hour", ans_index: 2, options: ["60 s", "360 s", "3600 s", "100 s"], sol_en: "1 hour = 60 mins = 3600 s.<br>1 × 3600 = <b>3600 s</b>", sol_zh: "1 小時 = 60 分鐘 = 3600 秒。<br>1 × 3600 = <b>3600 s</b>" },
+                            { val: "2 hours", ans_index: 1, options: ["120 s", "7200 s", "2000 s", "3600 s"], sol_en: "1 hour = 3600 s.<br>2 × 3600 = <b>7200 s</b>", sol_zh: "1 小時 = 3600 秒。<br>2 × 3600 = <b>7200 s</b>" },
+                            { val: "0.5 hours", ans_index: 3, options: ["30 s", "500 s", "3600 s", "1800 s"], sol_en: "1 hour = 3600 s.<br>0.5 × 3600 = <b>1800 s</b>", sol_zh: "1 小時 = 3600 秒。<br>0.5 × 3600 = <b>1800 s</b>" },
+                            { val: "1.5 hours", ans_index: 0, options: ["5400 s", "150 s", "90 s", "3600 s"], sol_en: "1 hour = 3600 s.<br>1.5 × 3600 = <b>5400 s</b>", sol_zh: "1 小時 = 3600 秒。<br>1.5 × 3600 = <b>5400 s</b>" },
+                            { val: "0.1 hours", ans_index: 2, options: ["10 s", "60 s", "360 s", "36 s"], sol_en: "1 hour = 3600 s.<br>0.1 × 3600 = <b>360 s</b>", sol_zh: "1 小時 = 3600 秒。<br>0.1 × 3600 = <b>360 s</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 3: ms & Mixed", title_zh: "回合 3：毫秒與混合",
+                        questions: [
+                            { val: "500 ms", ans_index: 1, options: ["5 s", "0.5 s", "0.05 s", "50 s"], sol_en: "1 s = 1000 ms.<br>500 ÷ 1000 = <b>0.5 s</b>", sol_zh: "1 秒 = 1000 毫秒。<br>500 ÷ 1000 = <b>0.5 s</b>" },
+                            { val: "1 day", ans_index: 3, options: ["24 s", "1440 s", "3600 s", "86400 s"], sol_en: "24 hrs × 60 mins × 60 s.<br><b>86400 s</b>", sol_zh: "24 小時 × 60 分鐘 × 60 秒。<br><b>86400 s</b>" },
+                            { val: "20 ms", ans_index: 2, options: ["0.2 s", "2 s", "0.02 s", "0.002 s"], sol_en: "1 s = 1000 ms.<br>20 ÷ 1000 = <b>0.02 s</b>", sol_zh: "1 秒 = 1000 毫秒。<br>20 ÷ 1000 = <b>0.02 s</b>" },
+                            { val: "0.2 hours", ans_index: 0, options: ["720 s", "120 s", "20 s", "7200 s"], sol_en: "1 hour = 3600 s.<br>0.2 × 3600 = <b>7200 s</b>", sol_zh: "1 小時 = 3600 秒。<br>0.2 × 3600 = <b>720 s</b>" },
+                            { val: "45 mins", ans_index: 1, options: ["4500 s", "2700 s", "3600 s", "450 s"], sol_en: "1 min = 60 s.<br>45 × 60 = <b>2700 s</b>", sol_zh: "1 分鐘 = 60 秒。<br>45 × 60 = <b>2700 s</b>" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "electricity", icon: "⚡", color: "bg-purple-600", border: "border-purple-200", hover: "hover:bg-purple-50", text: "text-purple-700",
+                title_en: "4: Electricity", title_zh: "4：電學",
+                rounds: [
+                    {
+                        title_en: "Round 1: mA to A", title_zh: "回合 1：mA 到 A",
+                        questions: [
+                            { val: "50 mA", ans_index: 1, options: ["0.5 A", "0.05 A", "5 A", "5000 A"], sol_en: "'milli' (m) = ÷ 1000.<br>50 ÷ 1000 = <b>0.05 A</b>", sol_zh: "「毫」(m) = ÷ 1000。<br>50 ÷ 1000 = <b>0.05 A</b>" },
+                            { val: "2000 mA", ans_index: 0, options: ["2 A", "0.2 A", "20 A", "0.02 A"], sol_en: "milli (m) = ÷ 1000.<br>2000 ÷ 1000 = <b>2 A</b>", sol_zh: "毫 (m) = ÷ 1000。<br>2000 ÷ 1000 = <b>2 A</b>" },
+                            { val: "5 mA", ans_index: 3, options: ["0.5 A", "50 A", "0.05 A", "0.005 A"], sol_en: "milli (m) = ÷ 1000.<br>5 ÷ 1000 = <b>0.005 A</b>", sol_zh: "毫 (m) = ÷ 1000。<br>5 ÷ 1000 = <b>0.005 A</b>" },
+                            { val: "250 mA", ans_index: 2, options: ["2.5 A", "25 A", "0.25 A", "0.025 A"], sol_en: "milli (m) = ÷ 1000.<br>250 ÷ 1000 = <b>0.25 A</b>", sol_zh: "毫 (m) = ÷ 1000。<br>250 ÷ 1000 = <b>0.25 A</b>" },
+                            { val: "1500 mA", ans_index: 1, options: ["15 A", "1.5 A", "0.15 A", "150 A"], sol_en: "milli (m) = ÷ 1000.<br>1500 ÷ 1000 = <b>1.5 A</b>", sol_zh: "毫 (m) = ÷ 1000。<br>1500 ÷ 1000 = <b>1.5 A</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 2: kW & kV", title_zh: "回合 2：kW 與 kV",
+                        questions: [
+                            { val: "2.5 kW", ans_index: 1, options: ["250 W", "2500 W", "0.0025 W", "25 W"], sol_en: "'kilo' (k) = × 1000.<br>2.5 × 1000 = <b>2500 W</b>", sol_zh: "「千」(k) = × 1000。<br>2.5 × 1000 = <b>2500 W</b>" },
+                            { val: "11 kV", ans_index: 3, options: ["110 V", "1.1 V", "1100 V", "11000 V"], sol_en: "kilo (k) = × 1000.<br>11 × 1000 = <b>11000 V</b>", sol_zh: "千 (k) = × 1000。<br>11 × 1000 = <b>11000 V</b>" },
+                            { val: "0.5 kW", ans_index: 0, options: ["500 W", "50 W", "5 W", "5000 W"], sol_en: "kilo (k) = × 1000.<br>0.5 × 1000 = <b>500 W</b>", sol_zh: "千 (k) = × 1000。<br>0.5 × 1000 = <b>500 W</b>" },
+                            { val: "50 kV", ans_index: 2, options: ["500 V", "5000 V", "50000 V", "0.05 V"], sol_en: "kilo (k) = × 1000.<br>50 × 1000 = <b>50000 V</b>", sol_zh: "千 (k) = × 1000。<br>50 × 1000 = <b>50000 V</b>" },
+                            { val: "0.02 kW", ans_index: 1, options: ["2 W", "20 W", "200 W", "0.00002 W"], sol_en: "kilo (k) = × 1000.<br>0.02 × 1000 = <b>20 W</b>", sol_zh: "千 (k) = × 1000。<br>0.02 × 1000 = <b>20 W</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 3: MW & µA", title_zh: "回合 3：MW 與 µA",
+                        questions: [
+                            { val: "2 MW", ans_index: 2, options: ["2000 W", "20000 W", "2000000 W", "0.002 W"], sol_en: "'Mega' (M) = × 1,000,000.<br>2 × 1000000 = <b>2000000 W</b>", sol_zh: "「百萬」(M) = × 1,000,000。<br>2 × 1000000 = <b>2000000 W</b>" },
+                            { val: "500 µA", ans_index: 0, options: ["0.0005 A", "0.5 A", "0.05 A", "0.000005 A"], sol_en: "'micro' (µ) = ÷ 1,000,000.<br>500 ÷ 1000000 = <b>0.0005 A</b>", sol_zh: "「微」(µ) = ÷ 1,000,000。<br>500 ÷ 1000000 = <b>0.0005 A</b>" },
+                            { val: "3.5 kW", ans_index: 1, options: ["350 W", "3500 W", "35000 W", "0.0035 W"], sol_en: "kilo (k) = × 1000.<br>3.5 × 1000 = <b>3500 W</b>", sol_zh: "千 (k) = × 1000。<br>3.5 × 1000 = <b>3500 W</b>" },
+                            { val: "20 µA", ans_index: 3, options: ["0.02 A", "0.002 A", "0.0002 A", "0.00002 A"], sol_en: "micro (µ) = ÷ 1,000,000.<br>20 ÷ 1000000 = <b>0.00002 A</b>", sol_zh: "微 (µ) = ÷ 1,000,000。<br>20 ÷ 1000000 = <b>0.00002 A</b>" },
+                            { val: "1.2 MW", ans_index: 1, options: ["120000 W", "1200000 W", "12000 W", "1200 W"], sol_en: "Mega (M) = × 1,000,000.<br>1.2 × 1000000 = <b>1200000 W</b>", sol_zh: "百萬 (M) = × 1,000,000。<br>1.2 × 1000000 = <b>1200000 W</b>" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "boss", icon: "🐉", color: "bg-rose-700", border: "border-rose-300", hover: "hover:bg-rose-50", text: "text-rose-800",
+                title_en: "5: Big Boss", title_zh: "5：最終魔王",
+                rounds: [
+                    {
+                        title_en: "Round 1: Area", title_zh: "回合 1：面積",
+                        questions: [
+                            { val: "1 cm²", ans_index: 1, options: ["0.01 m²", "0.0001 m²", "100 m²", "10000 m²"], sol_en: "1 cm = 0.01 m. <br>So, 1 cm² = 0.01 × 0.01 = <b>0.0001 m²</b>", sol_zh: "1 cm = 0.01 m。 <br>所以，1 cm² = 0.01 × 0.01 = <b>0.0001 m²</b>" },
+                            { val: "500 cm²", ans_index: 3, options: ["5 m²", "0.5 m²", "0.005 m²", "0.05 m²"], sol_en: "Divide by 10000.<br>500 ÷ 10000 = <b>0.05 m²</b>", sol_zh: "除以 10000。<br>500 ÷ 10000 = <b>0.05 m²</b>" },
+                            { val: "1 mm²", ans_index: 0, options: ["10⁻⁶ m²", "10⁻³ m²", "10⁻⁴ m²", "10⁻⁹ m²"], sol_en: "1 mm = 10⁻³ m. <br>So, 1 mm² = (10⁻³)² = <b>10⁻⁶ m²</b>", sol_zh: "1 mm = 10⁻³ m。 <br>所以，1 mm² = (10⁻³)² = <b>10⁻⁶ m²</b>" },
+                            { val: "2 m²", ans_index: 2, options: ["0.0002 m²", "200 m²", "2 m²", "20000 m²"], sol_en: "Trick question! <br>It's already in the SI Unit: <b>2 m²</b>", sol_zh: "陷阱題！<br>它已經是 SI 單位：<b>2 m²</b>" },
+                            { val: "1000 cm²", ans_index: 1, options: ["1 m²", "0.1 m²", "0.01 m²", "10 m²"], sol_en: "Divide by 10000.<br>1000 ÷ 10000 = <b>0.1 m²</b>", sol_zh: "除以 10000。<br>1000 ÷ 10000 = <b>0.1 m²</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 2: Volume", title_zh: "回合 2：體積",
+                        questions: [
+                            { val: "1 cm³", ans_index: 2, options: ["10⁻² m³", "10⁻⁴ m³", "10⁻⁶ m³", "10⁻³ m³"], sol_en: "1 cm = 0.01 m. <br>So, 1 cm³ = (0.01)³ = <b>10⁻⁶ m³</b>", sol_zh: "1 cm = 0.01 m。 <br>所以，1 cm³ = (0.01)³ = <b>10⁻⁶ m³</b>" },
+                            { val: "1 Litre (L)", ans_index: 0, options: ["10⁻³ m³", "1 m³", "10⁻⁶ m³", "0.1 m³"], sol_en: "1 Litre = 1 dm³ = (0.1 m)³.<br><b>10⁻³ m³ (or 0.001 m³)</b>", sol_zh: "1 升 = 1 dm³ = (0.1 m)³。<br><b>10⁻³ m³ (或 0.001 m³)</b>" },
+                            { val: "500 cm³", ans_index: 3, options: ["0.5 m³", "0.05 m³", "0.005 m³", "0.0005 m³"], sol_en: "Multiply by 10⁻⁶ (Divide by 1M).<br>500 ÷ 1,000,000 = <b>0.0005 m³</b>", sol_zh: "乘以 10⁻⁶ (除以一百萬)。<br>500 ÷ 1,000,000 = <b>0.0005 m³</b>" },
+                            { val: "2 mL", ans_index: 1, options: ["2 × 10⁻³ m³", "2 × 10⁻⁶ m³", "0.02 m³", "20 m³"], sol_en: "1 mL = 1 cm³. <br>Multiply by 10⁻⁶: <b>2 × 10⁻⁶ m³</b>", sol_zh: "1 mL = 1 cm³。 <br>乘以 10⁻⁶：<b>2 × 10⁻⁶ m³</b>" },
+                            { val: "1000 L", ans_index: 0, options: ["1 m³", "10 m³", "0.1 m³", "100 m³"], sol_en: "1 L = 0.001 m³.<br>1000 × 0.001 = <b>1 m³</b>", sol_zh: "1 L = 0.001 m³。<br>1000 × 0.001 = <b>1 m³</b>" }
+                        ]
+                    },
+                    {
+                        title_en: "Round 3: Speed (km/h)", title_zh: "回合 3：速度 (km/h)",
+                        questions: [
+                            { val: "72 km/h", ans_index: 1, options: ["7200 m/s", "20 m/s", "200 m/s", "7.2 m/s"], sol_en: "Rule: Divide km/h by 3.6<br>72 ÷ 3.6 = <b>20 m/s</b>", sol_zh: "法則：將 km/h 除以 3.6<br>72 ÷ 3.6 = <b>20 m/s</b>" },
+                            { val: "100 km/h", ans_index: 3, options: ["1000 m/s", "360 m/s", "2.78 m/s", "27.8 m/s"], sol_en: "Rule: Divide km/h by 3.6<br>100 ÷ 3.6 = <b>27.8 m/s</b>", sol_zh: "法則：將 km/h 除以 3.6<br>100 ÷ 3.6 = <b>27.8 m/s</b>" },
+                            { val: "18 km/h", ans_index: 0, options: ["5 m/s", "50 m/s", "1.8 m/s", "180 m/s"], sol_en: "Rule: Divide km/h by 3.6<br>18 ÷ 3.6 = <b>5 m/s</b>", sol_zh: "法則：將 km/h 除以 3.6<br>18 ÷ 3.6 = <b>5 m/s</b>" },
+                            { val: "36 km/h", ans_index: 2, options: ["100 m/s", "1 m/s", "10 m/s", "3.6 m/s"], sol_en: "Rule: Divide km/h by 3.6<br>36 ÷ 3.6 = <b>10 m/s</b>", sol_zh: "法則：將 km/h 除以 3.6<br>36 ÷ 3.6 = <b>10 m/s</b>" },
+                            { val: "90 km/h", ans_index: 1, options: ["900 m/s", "25 m/s", "2.5 m/s", "9 m/s"], sol_en: "Rule: Divide km/h by 3.6<br>90 ÷ 3.6 = <b>25 m/s</b>", sol_zh: "法則：將 km/h 除以 3.6<br>90 ÷ 3.6 = <b>25 m/s</b>" }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeSectionIndex = -1;
+        let currentRoundIndex = -1;
+        let currentQuestionIndex = 0;
+        let roundScore = 0;
+        let isAnswered = false;
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const sectionScreen = document.getElementById('section-screen');
+        const roundScreen = document.getElementById('round-screen');
+        const gameArea = document.getElementById('game-area');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const targetValue = document.getElementById('target-value');
+        const timerDisplay = document.getElementById('timer-display');
+        const roundTimeDisplay = document.getElementById('round-time');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            let secs = parseFloat((elapsed / 1000).toFixed(1));
+            return secs.toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility
+            if (activeSectionIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            // Subtitle logic
+            if (activeSectionIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = t.subtitle;
+            } else if (currentRoundIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = currentLang === 'en' ? gameData[activeSectionIndex].title_en : gameData[activeSectionIndex].title_zh;
+            } else {
+                let sectionTitle = currentLang === 'en' ? gameData[activeSectionIndex].title_en : gameData[activeSectionIndex].title_zh;
+                let roundTitle = currentLang === 'en' ? gameData[activeSectionIndex].rounds[currentRoundIndex].title_en : gameData[activeSectionIndex].rounds[currentRoundIndex].title_zh;
+                document.getElementById('ui-subtitle').textContent = `${sectionTitle} - ${roundTitle}`;
+            }
+            
+            // Screens
+            document.getElementById('ui-select-section').textContent = t.selectSection;
+            document.getElementById('ui-select-round').textContent = t.selectRound;
+            document.getElementById('ui-back-sections').textContent = t.backSections;
+            
+            document.getElementById('ui-instruction').textContent = t.instruction;
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-rounds').textContent = t.btnRounds;
+            document.getElementById('ui-btn-menu').textContent = t.btnMenu;
+
+            // Render active lists
+            if (!sectionScreen.classList.contains('hidden')) renderSections();
+            if (!roundScreen.classList.contains('hidden')) renderRounds();
+
+            // Render Game Area Text
+            if (!gameArea.classList.contains('hidden')) {
+                const totalQ = gameData[activeSectionIndex].rounds[currentRoundIndex].questions.length;
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${roundScore} ⭐`;
+
+                // Update Next / Finish button text
+                if (isAnswered && currentQuestionIndex + 1 === totalQ) {
+                    nextBtn.textContent = t.btnFinish;
+                } else {
+                    nextBtn.textContent = t.btnNext;
+                }
+
+                // Update Feedback text if showing solution
+                if (!feedbackBox.classList.contains('hidden') && !isAnswered) {
+                     if(feedbackBox.classList.contains('bg-red-100')){
+                        const q = gameData[activeSectionIndex].rounds[currentRoundIndex].questions[currentQuestionIndex];
+                        let sol = currentLang === 'en' ? q.sol_en : q.sol_zh;
+                        showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${sol}`, "bg-red-100 text-red-700 border-2 border-red-300");
+                     } else {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                     }
+                }
+            }
+
+            // Render Round End Text
+            if (!resultScreen.classList.contains('hidden')) {
+                const totalQ = gameData[activeSectionIndex].rounds[currentRoundIndex].questions.length;
+                let scoreText = t.roundScore.replace('{score}', roundScore).replace('{total}', totalQ);
+                document.getElementById('round-score').innerHTML = scoreText;
+                
+                if (roundTimeDisplay.dataset.time) {
+                    roundTimeDisplay.textContent = t.timeTaken.replace('{time}', roundTimeDisplay.dataset.time);
+                }
+            }
+        }
+
+        function renderSections() {
+            const container = document.getElementById('section-buttons-container');
+            container.innerHTML = '';
+            
+            gameData.forEach((section, index) => {
+                const title = currentLang === 'en' ? section.title_en : section.title_zh;
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${section.border} ${section.hover} transition-all transform hover:-translate-y-1 text-left`;
+                btn.onclick = () => showRounds(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${section.icon}</span>
+                    <span class="text-xl font-bold ${section.text}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function showSections() {
+            activeSectionIndex = -1;
+            currentRoundIndex = -1;
+            headerBg.className = `bg-slate-800 text-white p-6 text-center relative transition-colors duration-500`;
+            
+            roundScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            sectionScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function showRounds(index) {
+            activeSectionIndex = index;
+            currentRoundIndex = -1;
+            const section = gameData[index];
+            
+            headerBg.className = `${section.color} text-white p-6 text-center relative transition-colors duration-500`;
+            
+            sectionScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            roundScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function renderRounds() {
+            const container = document.getElementById('round-buttons-container');
+            container.innerHTML = '';
+            const section = gameData[activeSectionIndex];
+            
+            section.rounds.forEach((round, index) => {
+                const title = currentLang === 'en' ? round.title_en : round.title_zh;
+                const btn = document.createElement('button');
+                btn.className = `w-full bg-white text-slate-700 border-2 border-slate-300 font-bold py-4 px-6 rounded-xl text-lg hover:bg-slate-50 shadow-sm transition transform hover:-translate-y-1 text-left flex justify-between items-center`;
+                btn.onclick = () => startRound(index);
+                btn.innerHTML = `<span>${title}</span> <span>▶️</span>`;
+                container.appendChild(btn);
+            });
+        }
+
+        function startRound(rIndex) {
+            currentRoundIndex = rIndex;
+            currentQuestionIndex = 0;
+            roundScore = 0;
+            
+            roundScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            updateUI();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            
+            const q = gameData[activeSectionIndex].rounds[currentRoundIndex].questions[currentQuestionIndex];
+            
+            targetValue.textContent = q.val;
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option bg-white text-slate-700 border-2 border-slate-300 font-bold py-4 px-2 rounded-xl text-lg sm:text-xl hover:bg-slate-50 shadow-sm";
+                btn.textContent = optText;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            // Pop animation
+            targetValue.classList.remove('pop');
+            void targetValue.offsetWidth; 
+            targetValue.classList.add('pop');
+            
+            updateUI();
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return;
+
+            const q = gameData[activeSectionIndex].rounds[currentRoundIndex].questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+
+            if (selectedIndex === q.ans_index) {
+                // Correct
+                isAnswered = true;
+                roundScore++;
+                
+                btnElement.classList.remove('bg-white', 'border-slate-300', 'text-slate-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${roundScore} ⭐`;
+                nextBtn.classList.remove('hidden');
+                
+                // Stop timer on last question
+                if (currentQuestionIndex + 1 === gameData[activeSectionIndex].rounds[currentRoundIndex].questions.length) {
+                    let roundTime = stopTimer();
+                    roundTimeDisplay.dataset.time = roundTime;
+                }
+            } else {
+                // Incorrect (Provides the full solution!)
+                btnElement.classList.add('shake');
+                btnElement.classList.remove('bg-white', 'border-slate-300');
+                btnElement.classList.add('bg-red-100', 'border-red-300', 'text-red-700');
+                setTimeout(() => {
+                    btnElement.classList.remove('shake');
+                }, 500);
+                
+                let sol = currentLang === 'en' ? q.sol_en : q.sol_zh;
+                showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${sol}`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-6 p-4 rounded-xl text-lg pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const roundQuestions = gameData[activeSectionIndex].rounds[currentRoundIndex].questions;
+            currentQuestionIndex++;
+            if (currentQuestionIndex < roundQuestions.length) {
+                loadQuestion();
+            } else {
+                endRound();
+            }
+        }
+
+        function endRound() {
+            gameArea.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            clearInterval(timerInterval);
+            showSections();
+        }
+
+        // Initialize UI
+        updateUI();
+        showSections();
+
+    </script>
+</body>
+</html>

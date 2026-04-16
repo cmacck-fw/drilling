@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: The Algebra Swap</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .btn-option { transition: all 0.2s ease-in-out; }
+        .btn-option:active { transform: scale(0.95); }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .math-text { font-family: 'Times New Roman', serif; font-style: italic; }
+    </style>
+</head>
+<body class="bg-fuchsia-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-fuchsia-700 border-2 border-fuchsia-300 hover:bg-fuchsia-100 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-fuchsia-700 border-2 border-fuchsia-300 hover:bg-fuchsia-100 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-fuchsia-200 mt-12 sm:mt-0 flex flex-col max-h-[95vh]">
+        
+        <!-- Header -->
+        <div class="bg-fuchsia-600 text-white p-6 text-center relative transition-colors duration-500 shrink-0" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">🔀 The Algebra Swap</h1>
+            <p class="text-fuchsia-100 text-lg font-bold" id="ui-subtitle">Skill 6: Rearranging Formulas</p>
+        </div>
+
+        <!-- Scrollable Content Area -->
+        <div class="overflow-y-auto flex-grow">
+            <!-- CATEGORY SCREEN -->
+            <div id="category-screen" class="p-6 pop">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-prompt">Select a Book to Practice:</h2>
+                <div class="space-y-3" id="category-buttons-container">
+                    <!-- Buttons injected via JS -->
+                </div>
+            </div>
+
+            <!-- GAME AREA SCREEN -->
+            <div class="p-6 text-center pop hidden" id="game-area">
+                
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-500 font-bold" id="question-counter">Case 1 / 10</span>
+                    <div class="flex gap-2">
+                        <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                            ⏱️ 0.0s
+                        </div>
+                        <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                            Score: 0 ⭐
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Problem Setup -->
+                <div class="bg-fuchsia-50 rounded-xl border-2 border-fuchsia-200 p-6 mb-6 shadow-inner text-center">
+                    <div class="mb-4">
+                        <span class="text-sm text-fuchsia-500 font-bold uppercase tracking-wider block mb-1" id="ui-lbl-formula">Original Formula:</span>
+                        <div class="text-3xl font-black text-gray-800 math-text" id="target-formula">F = ma</div>
+                    </div>
+                    <div class="border-t-2 border-fuchsia-200 pt-4">
+                        <span class="text-sm text-fuchsia-500 font-bold uppercase tracking-wider block mb-1" id="ui-lbl-target">Rearrange to find:</span>
+                        <div class="text-4xl font-black text-rose-600 math-text" id="target-variable">a</div>
+                    </div>
+                </div>
+
+                <p class="text-gray-600 mb-4 font-bold" id="ui-instruction">Select the correctly swapped formula:</p>
+
+                <!-- Options Grid (3 Choices) -->
+                <div class="grid grid-cols-1 gap-3 mb-6" id="options-container">
+                    <!-- Option Buttons injected via JS -->
+                </div>
+
+                <!-- Next Button -->
+                <button id="next-btn" onclick="nextQuestion()" 
+                    class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 mt-4">
+                    Next Case ➡️
+                </button>
+
+                <!-- Feedback Message -->
+                <div id="feedback-box" class="mt-4 p-4 rounded-xl hidden text-base sm:text-lg font-bold text-left">
+                    <!-- Feedback text goes here -->
+                </div>
+            </div>
+
+            <!-- ROUND COMPLETE SCREEN -->
+            <div id="result-screen" class="p-8 text-center hidden pop">
+                <div class="text-6xl mb-4">🏆</div>
+                <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Algebra Mastered!</h2>
+                <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/10.</p>
+                <div class="bg-blue-50 text-blue-700 font-black text-2xl py-3 rounded-xl mb-6 border-2 border-blue-200" id="round-time">
+                    ⏱️ Time: 0.0s
+                </div>
+                
+                <div class="space-y-3">
+                    <button onclick="goHome()" id="ui-btn-menu"
+                        class="w-full bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                        Choose Another Book 📚
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Bilingual Dictionary
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "🔀 The Algebra Swap",
+                subtitle: "Skill 6: Rearranging Formulas",
+                selectPrompt: "Select a Book to Practice:",
+                questionPrefix: "Case",
+                scorePrefix: "Score:",
+                lblFormula: "Original Formula:",
+                lblTarget: "Rearrange to find:",
+                instruction: "Select the correctly swapped formula:",
+                btnNext: "Next Case ➡️",
+                btnFinish: "Finish Training 🏁",
+                btnHome: "Home",
+                msgCorrect: "Perfect Swap! 🎉",
+                msgIncorrect: "Oops! Check your algebra rules.",
+                solPrefix: "💡 <b>Algebra Rule:</b><br>",
+                roundComplete: "Algebra Mastered!",
+                roundScore: "You scored <b>{score}/{total}</b>.",
+                timeTaken: "⏱️ Time Taken: {time}s",
+                btnMenu: "Choose Another Book 📚"
+            },
+            zh: {
+                langBtn: "English",
+                title: "🔀 代數變形",
+                subtitle: "技能 6：公式變形",
+                selectPrompt: "請選擇一冊進行練習：",
+                questionPrefix: "案件",
+                scorePrefix: "分數:",
+                lblFormula: "原始公式:",
+                lblTarget: "變形以求:",
+                instruction: "選擇正確變形後的公式：",
+                btnNext: "下一題 ➡️",
+                btnFinish: "完成訓練 🏁",
+                btnHome: "主目錄",
+                msgCorrect: "完美變形！🎉",
+                msgIncorrect: "哎呀！請檢查你的代數法則。",
+                solPrefix: "💡 <b>代數法則：</b><br>",
+                roundComplete: "代數大師！",
+                roundScore: "你在本冊獲得 <b>{score}/{total}</b> 分。",
+                timeTaken: "⏱️ 耗時：{time}秒",
+                btnMenu: "選擇其他冊 📚"
+            }
+        };
+
+        // Equation Data (10 cases per book)
+        // Uses HTML for math rendering: <sub> for subscript, <sup> for superscript, &Delta; for delta, etc.
+        const gameData = [
+            {
+                id: "book1", icon: "🔥", color: "bg-red-600", border: "border-red-200", hover: "hover:bg-red-50", text: "text-red-700",
+                title_en: "Book 1: Heat & Gases", title_zh: "第一冊：熱和氣體",
+                questions: [
+                    { f: "E = mc&Delta;T", t: "c", ans: 0, opts: ["E / (m&Delta;T)", "(m&Delta;T) / E", "E - m&Delta;T"], hint_en: "Divide both sides by (mΔT).", hint_zh: "等式兩邊同時除以 (mΔT)。" },
+                    { f: "E = ml", t: "m", ans: 2, opts: ["E &times; l", "l / E", "E / l"], hint_en: "Since m is multiplied by l, divide E by l.", hint_zh: "因為 m 乘以 l，所以將 E 除以 l。" },
+                    { f: "p<sub>1</sub>V<sub>1</sub> = p<sub>2</sub>V<sub>2</sub>", t: "p<sub>2</sub>", ans: 0, opts: ["(p<sub>1</sub>V<sub>1</sub>) / V<sub>2</sub>", "V<sub>2</sub> / (p<sub>1</sub>V<sub>1</sub>)", "p<sub>1</sub>V<sub>1</sub>V<sub>2</sub>"], hint_en: "Divide both sides by V₂.", hint_zh: "等式兩邊同時除以 V₂。" },
+                    { f: "P = E / t", t: "t", ans: 1, opts: ["P / E", "E / P", "E &times; P"], hint_en: "Multiply by t, then divide by P. They swap places!", hint_zh: "乘以 t，然後除以 P。它們交換了位置！" },
+                    { f: "V<sub>1</sub> / T<sub>1</sub> = V<sub>2</sub> / T<sub>2</sub>", t: "T<sub>2</sub>", ans: 1, opts: ["(V<sub>1</sub>T<sub>1</sub>) / V<sub>2</sub>", "(V<sub>2</sub>T<sub>1</sub>) / V<sub>1</sub>", "(V<sub>1</sub>V<sub>2</sub>) / T<sub>1</sub>"], hint_en: "Cross multiply, then isolate T₂.", hint_zh: "交叉相乘，然後將 T₂ 獨立出來。" },
+                    { f: "p = F / A", t: "A", ans: 0, opts: ["F / p", "p / F", "F &times; p"], hint_en: "Multiply by A, then divide by p. They swap places!", hint_zh: "乘以 A，然後除以 p。它們交換了位置！" },
+                    { f: "E = C&Delta;T", t: "&Delta;T", ans: 1, opts: ["C / E", "E / C", "E - C"], hint_en: "Divide both sides by Heat Capacity C.", hint_zh: "等式兩邊同時除以熱容量 C。" },
+                    { f: "p<sub>1</sub> / T<sub>1</sub> = p<sub>2</sub> / T<sub>2</sub>", t: "p<sub>1</sub>", ans: 0, opts: ["(p<sub>2</sub>T<sub>1</sub>) / T<sub>2</sub>", "(p<sub>2</sub>T<sub>2</sub>) / T<sub>1</sub>", "(T<sub>1</sub>T<sub>2</sub>) / p<sub>2</sub>"], hint_en: "Multiply both sides by T₁ to isolate p₁.", hint_zh: "等式兩邊同時乘以 T₁ 以獨立 p₁。" },
+                    { f: "pV = nRT", t: "T", ans: 0, opts: ["pV / nR", "nR / pV", "p / nRV"], hint_en: "Divide both sides by nR.", hint_zh: "等式兩邊同時除以 nR。" },
+                    { f: "E = mc(T<sub>2</sub> - T<sub>1</sub>)", t: "T<sub>2</sub>", ans: 1, opts: ["E/(mc) - T<sub>1</sub>", "E/(mc) + T<sub>1</sub>", "mc/E + T<sub>1</sub>"], hint_en: "Divide by mc first, then ADD T₁ to both sides.", hint_zh: "先除以 mc，然後等式兩邊同時加上 T₁。" }
+                ]
+            },
+            {
+                id: "book2", icon: "🚀", color: "bg-blue-600", border: "border-blue-200", hover: "hover:bg-blue-50", text: "text-blue-700",
+                title_en: "Book 2: Force & Motion", title_zh: "第二冊：力和運動",
+                questions: [
+                    { f: "v = u + at", t: "a", ans: 0, opts: ["(v - u) / t", "(v + u) / t", "v - u - t"], hint_en: "Subtract u first, then divide by t.", hint_zh: "先減去 u，然後除以 t。" },
+                    { f: "F = ma", t: "m", ans: 2, opts: ["a / F", "F &times; a", "F / a"], hint_en: "Divide both sides by acceleration (a).", hint_zh: "等式兩邊同時除以加速度 (a)。" },
+                    { f: "v<sup>2</sup> = u<sup>2</sup> + 2as", t: "s", ans: 0, opts: ["(v<sup>2</sup> - u<sup>2</sup>) / 2a", "(v<sup>2</sup> + u<sup>2</sup>) / 2a", "(v - u) / 2a"], hint_en: "Subtract u² first, then divide by 2a.", hint_zh: "先減去 u²，然後除以 2a。" },
+                    { f: "p = mv", t: "v", ans: 0, opts: ["p / m", "m / p", "p &times; m"], hint_en: "Divide momentum (p) by mass (m).", hint_zh: "將動量 (p) 除以質量 (m)。" },
+                    { f: "W = Fs", t: "s", ans: 1, opts: ["F / W", "W / F", "W &times; F"], hint_en: "Divide Work (W) by Force (F).", hint_zh: "將作功 (W) 除以力 (F)。" },
+                    { f: "s = &frac12;(u+v)t", t: "v", ans: 0, opts: ["2s/t - u", "2s/t + u", "s/2t - u"], hint_en: "Multiply by 2, divide by t, then subtract u.", hint_zh: "乘以 2，除以 t，然後減去 u。" },
+                    { f: "KE = &frac12;mv<sup>2</sup>", t: "v", ans: 1, opts: ["&radic;(KE / 2m)", "&radic;(2KE / m)", "2KE / m"], hint_en: "Multiply by 2, divide by m, then take the square root.", hint_zh: "乘以 2，除以 m，然後取平方根。" },
+                    { f: "PE = mgh", t: "h", ans: 0, opts: ["PE / mg", "mg / PE", "PE - mg"], hint_en: "Divide Potential Energy by both mass and gravity.", hint_zh: "將勢能除以質量和重力。" },
+                    { f: "P = Fv", t: "F", ans: 2, opts: ["v / P", "P &times; v", "P / v"], hint_en: "Divide Power (P) by velocity (v).", hint_zh: "將功率 (P) 除以速度 (v)。" },
+                    { f: "F = m(v - u) / t", t: "v", ans: 1, opts: ["Ft/m - u", "Ft/m + u", "(F+t)/m + u"], hint_en: "Multiply by t, divide by m, then ADD u.", hint_zh: "乘以 t，除以 m，然後加上 u。" }
+                ]
+            },
+            {
+                id: "book3", icon: "🌊", color: "bg-teal-600", border: "border-teal-200", hover: "hover:bg-teal-50", text: "text-teal-700",
+                title_en: "Book 3: Wave Motion", title_zh: "第三冊：波動",
+                questions: [
+                    { f: "v = f&lambda;", t: "&lambda;", ans: 0, opts: ["v / f", "f / v", "v &times; f"], hint_en: "Divide speed (v) by frequency (f).", hint_zh: "將速率 (v) 除以頻率 (f)。" },
+                    { f: "f = 1 / T", t: "T", ans: 0, opts: ["1 / f", "f", "f<sup>2</sup>"], hint_en: "Multiply by T, divide by f. They swap places!", hint_zh: "乘以 T，除以 f。它們交換了位置！" },
+                    { f: "n = sin(i) / sin(r)", t: "sin(r)", ans: 1, opts: ["n / sin(i)", "sin(i) / n", "n &times; sin(i)"], hint_en: "Multiply by sin(r), then divide by n.", hint_zh: "乘以 sin(r)，然後除以 n。" },
+                    { f: "n = c / v", t: "v", ans: 0, opts: ["c / n", "n / c", "c &times; n"], hint_en: "v and n swap places.", hint_zh: "v 和 n 交換了位置。" },
+                    { f: "sin(c) = 1 / n", t: "n", ans: 0, opts: ["1 / sin(c)", "sin(c)", "1 - sin(c)"], hint_en: "n and sin(c) swap places.", hint_zh: "n 和 sin(c) 交換了位置。" },
+                    { f: "m = v / u", t: "u", ans: 0, opts: ["v / m", "m / v", "v &times; m"], hint_en: "u and m swap places.", hint_zh: "u 和 m 交換了位置。" },
+                    { f: "&Delta;y = &lambda;D / a", t: "a", ans: 0, opts: ["&lambda;D / &Delta;y", "&Delta;y / &lambda;D", "&lambda;&Delta;y / D"], hint_en: "Multiply by a, then divide by Δy. They swap!", hint_zh: "乘以 a，然後除以 Δy。它們交換了位置！" },
+                    { f: "d sin(&theta;) = n&lambda;", t: "&lambda;", ans: 0, opts: ["d sin(&theta;) / n", "n / d sin(&theta;)", "d / n sin(&theta;)"], hint_en: "Divide both sides by n.", hint_zh: "等式兩邊同時除以 n。" },
+                    { f: "1/f = 1/u + 1/v", t: "1/v", ans: 1, opts: ["1/f + 1/u", "1/f - 1/u", "1/u - 1/f"], hint_en: "Subtract 1/u from both sides.", hint_zh: "等式兩邊同時減去 1/u。" },
+                    { f: "d sin(&theta;) = n&lambda;", t: "d", ans: 0, opts: ["n&lambda; / sin(&theta;)", "sin(&theta;) / n&lambda;", "n&lambda; sin(&theta;)"], hint_en: "Divide both sides by sin(θ).", hint_zh: "等式兩邊同時除以 sin(θ)。" }
+                ]
+            },
+            {
+                id: "book4", icon: "⚡", color: "bg-purple-600", border: "border-purple-200", hover: "hover:bg-purple-50", text: "text-purple-700",
+                title_en: "Book 4: Electricity", title_zh: "第四冊：電和磁",
+                questions: [
+                    { f: "V = IR", t: "R", ans: 1, opts: ["I / V", "V / I", "V &times; I"], hint_en: "Divide Voltage (V) by Current (I).", hint_zh: "將電壓 (V) 除以電流 (I)。" },
+                    { f: "P = VI", t: "I", ans: 0, opts: ["P / V", "V / P", "P &times; V"], hint_en: "Divide Power (P) by Voltage (V).", hint_zh: "將功率 (P) 除以電壓 (V)。" },
+                    { f: "Q = It", t: "t", ans: 1, opts: ["I / Q", "Q / I", "Q &times; I"], hint_en: "Divide Charge (Q) by Current (I).", hint_zh: "將電荷 (Q) 除以電流 (I)。" },
+                    { f: "P = I<sup>2</sup>R", t: "R", ans: 0, opts: ["P / I<sup>2</sup>", "I<sup>2</sup> / P", "&radic;(P / I)"], hint_en: "Divide Power (P) by the square of the Current.", hint_zh: "將功率 (P) 除以電流的平方。" },
+                    { f: "E = VIt", t: "V", ans: 0, opts: ["E / It", "It / E", "E - It"], hint_en: "Divide Energy (E) by both I and t.", hint_zh: "將能量 (E) 同時除以 I 和 t。" },
+                    { f: "R = &rho;l / A", t: "A", ans: 0, opts: ["&rho;l / R", "R / &rho;l", "&rho; / Rl"], hint_en: "A and R swap places.", hint_zh: "A 和 R 交換了位置。" },
+                    { f: "1/R = 1/R<sub>1</sub> + 1/R<sub>2</sub>", t: "1/R<sub>1</sub>", ans: 0, opts: ["1/R - 1/R<sub>2</sub>", "1/R<sub>2</sub> - 1/R", "1/R + 1/R<sub>2</sub>"], hint_en: "Subtract 1/R₂ from both sides.", hint_zh: "等式兩邊同時減去 1/R₂。" },
+                    { f: "V<sub>s</sub> / V<sub>p</sub> = N<sub>s</sub> / N<sub>p</sub>", t: "N<sub>p</sub>", ans: 0, opts: ["(V<sub>p</sub>N<sub>s</sub>) / V<sub>s</sub>", "(V<sub>s</sub>) / (V<sub>p</sub>N<sub>s</sub>)", "(V<sub>s</sub>N<sub>s</sub>) / V<sub>p</sub>"], hint_en: "Cross multiply, then divide by V_s.", hint_zh: "交叉相乘，然後除以 V_s。" },
+                    { f: "F = BIl", t: "B", ans: 1, opts: ["Il / F", "F / (Il)", "F &times; Il"], hint_en: "Divide Force (F) by both I and l.", hint_zh: "將力 (F) 同時除以 I 和 l。" },
+                    { f: "P = V<sup>2</sup> / R", t: "R", ans: 1, opts: ["P / V<sup>2</sup>", "V<sup>2</sup> / P", "&radic;(V<sup>2</sup> / P)"], hint_en: "R and P swap places.", hint_zh: "R 和 P 交換了位置。" }
+                ]
+            },
+            {
+                id: "book5", icon: "☢️", color: "bg-orange-600", border: "border-orange-200", hover: "hover:bg-orange-50", text: "text-orange-700",
+                title_en: "Book 5: Radioactivity", title_zh: "第五冊：放射現象",
+                questions: [
+                    { f: "E = &Delta;mc<sup>2</sup>", t: "&Delta;m", ans: 0, opts: ["E / c<sup>2</sup>", "c<sup>2</sup> / E", "&radic;(E/c)"], hint_en: "Divide Energy by the speed of light squared.", hint_zh: "將能量除以光速的平方。" },
+                    { f: "A = A<sub>0</sub>(1/2)<sup>n</sup>", t: "(1/2)<sup>n</sup>", ans: 1, opts: ["A<sub>0</sub> / A", "A / A<sub>0</sub>", "A - A<sub>0</sub>"], hint_en: "Divide Final Activity by Initial Activity.", hint_zh: "將最終活度除以初始活度。" },
+                    { f: "n = t / t<sub>half</sub>", t: "t", ans: 2, opts: ["n / t<sub>half</sub>", "t<sub>half</sub> / n", "n &times; t<sub>half</sub>"], hint_en: "Multiply the number of half-lives by the half-life time.", hint_zh: "將半衰期的數量乘以半衰期時間。" },
+                    { f: "D = E / m", t: "E", ans: 1, opts: ["D / m", "D &times; m", "m / D"], hint_en: "Multiply Dose (D) by mass (m).", hint_zh: "將劑量 (D) 乘以質量 (m)。" },
+                    { f: "C = C<sub>m</sub> - C<sub>b</sub>", t: "C<sub>m</sub>", ans: 1, opts: ["C - C<sub>b</sub>", "C + C<sub>b</sub>", "C<sub>b</sub> - C"], hint_en: "Add the background count back to the corrected count.", hint_zh: "將背景計數加回到校正後的計數中。" },
+                    { f: "E = &Delta;mc<sup>2</sup>", t: "c", ans: 0, opts: ["&radic;(E / &Delta;m)", "(E / &Delta;m)<sup>2</sup>", "E / &Delta;m"], hint_en: "Divide by mass defect, then take the square root.", hint_zh: "除以質量虧損，然後取平方根。" },
+                    { f: "N = N<sub>0</sub>(1/2)<sup>n</sup>", t: "N<sub>0</sub>", ans: 0, opts: ["N / (1/2)<sup>n</sup>", "N &times; (1/2)<sup>n</sup>", "(1/2)<sup>n</sup> / N"], hint_en: "Divide final nuclei by the half-life factor.", hint_zh: "將最終原子核數量除以半衰期因子。" },
+                    { f: "Decays = A &times; t", t: "A", ans: 0, opts: ["Decays / t", "t / Decays", "Decays &times; t"], hint_en: "Divide total decays by time.", hint_zh: "將總衰變數除以時間。" },
+                    { f: "m = m<sub>0</sub> / 2<sup>n</sup>", t: "m<sub>0</sub>", ans: 1, opts: ["m / 2<sup>n</sup>", "m &times; 2<sup>n</sup>", "2<sup>n</sup> / m"], hint_en: "Multiply remaining mass by 2 to the power of n.", hint_zh: "將剩餘質量乘以 2 的 n 次方。" },
+                    { f: "A = s &times; m", t: "m", ans: 0, opts: ["A / s", "s / A", "A &times; s"], hint_en: "Divide Activity by specific activity (s).", hint_zh: "將活度除以比活度 (s)。" }
+                ]
+            },
+            {
+                id: "boss", icon: "🐉", color: "bg-slate-800", border: "border-slate-400", hover: "hover:bg-slate-700", text: "text-slate-100",
+                title_en: "Final Boss: The Algebra Swap", title_zh: "最終魔王：終極變形",
+                questions: [
+                    { f: "v<sup>2</sup> = u<sup>2</sup> + 2as", t: "u", ans: 0, opts: ["&radic;(v<sup>2</sup> - 2as)", "&radic;(v<sup>2</sup> + 2as)", "v - &radic;(2as)"], hint_en: "Subtract 2as from v², then square root.", hint_zh: "從 v² 中減去 2as，然後取平方根。" },
+                    { f: "s = ut + &frac12;at<sup>2</sup>", t: "a", ans: 0, opts: ["2(s - ut) / t<sup>2</sup>", "(s - ut) / 2t<sup>2</sup>", "2s / t<sup>2</sup> - u"], hint_en: "Subtract ut, multiply by 2, then divide by t².", hint_zh: "減去 ut，乘以 2，然後除以 t²。" },
+                    { f: "P = V<sup>2</sup> / R", t: "V", ans: 1, opts: ["&radic;(P / R)", "&radic;(P &times; R)", "(P &times; R)<sup>2</sup>"], hint_en: "Multiply P by R, then take the square root.", hint_zh: "將 P 乘以 R，然後取平方根。" },
+                    { f: "F = m(v - u) / t", t: "u", ans: 0, opts: ["v - Ft/m", "Ft/m - v", "v + Ft/m"], hint_en: "Multiply by t, divide by m... then be careful with the negative sign!", hint_zh: "乘以 t，除以 m...然後小心負號！" },
+                    { f: "&Delta;y = &lambda;D / a", t: "D", ans: 0, opts: ["a&Delta;y / &lambda;", "&lambda; / a&Delta;y", "a / &lambda;&Delta;y"], hint_en: "Multiply by a, then divide by λ.", hint_zh: "乘以 a，然後除以 λ。" },
+                    { f: "R = &rho;l / A", t: "l", ans: 0, opts: ["RA / &rho;", "&rho; / RA", "R / &rho;A"], hint_en: "Multiply by A, then divide by ρ.", hint_zh: "乘以 A，然後除以 ρ。" },
+                    { f: "E = mc(T<sub>2</sub> - T<sub>1</sub>)", t: "T<sub>1</sub>", ans: 0, opts: ["T<sub>2</sub> - E/(mc)", "E/(mc) - T<sub>2</sub>", "T<sub>2</sub> + E/(mc)"], hint_en: "Divide by mc, then swap T₁ and the resulting fraction.", hint_zh: "除以 mc，然後將 T₁ 與所得分數交換位置。" },
+                    { f: "mgh = &frac12;mv<sup>2</sup>", t: "v", ans: 1, opts: ["&radic;(gh / 2)", "&radic;(2gh)", "2gh"], hint_en: "Mass (m) cancels out! Multiply by 2, square root.", hint_zh: "質量 (m) 互相抵消！乘以 2，取平方根。" },
+                    { f: "V<sub>p</sub>I<sub>p</sub> = V<sub>s</sub>I<sub>s</sub>", t: "I<sub>p</sub>", ans: 0, opts: ["V<sub>s</sub>I<sub>s</sub> / V<sub>p</sub>", "V<sub>p</sub> / V<sub>s</sub>I<sub>s</sub>", "V<sub>p</sub>I<sub>s</sub> / V<sub>s</sub>"], hint_en: "Divide both sides by V_p.", hint_zh: "等式兩邊同時除以 V_p。" },
+                    { f: "n = sin(i) / sin(r)", t: "i", ans: 0, opts: ["sin<sup>-1</sup>(n &times; sin(r))", "sin(n &times; sin(r))", "sin<sup>-1</sup>(n / sin(r))"], hint_en: "Multiply by sin(r), then use inverse sine (sin⁻¹).", hint_zh: "乘以 sin(r)，然後使用反正弦 (sin⁻¹)。" }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeCategoryIndex = -1;
+        let currentQuestionIndex = -1;
+        let score = 0;
+        let isAnswered = false;
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const categoryScreen = document.getElementById('category-screen');
+        const gameArea = document.getElementById('game-area');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const targetFormula = document.getElementById('target-formula');
+        const targetVariable = document.getElementById('target-variable');
+        const optionsContainer = document.getElementById('options-container');
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const timerDisplay = document.getElementById('timer-display');
+        const roundTimeDisplay = document.getElementById('round-time');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            return (elapsed / 1000).toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility
+            if (activeCategoryIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            // Subtitle
+            if (activeCategoryIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = t.subtitle;
+            } else if (currentQuestionIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+            } else {
+                let catTitle = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+                let caseTitle = currentLang === 'en' ? `Case ${currentQuestionIndex + 1}` : `案件 ${currentQuestionIndex + 1}`;
+                document.getElementById('ui-subtitle').textContent = `${catTitle} - ${caseTitle}`;
+            }
+            
+            // Screens text
+            document.getElementById('ui-select-prompt').textContent = t.selectPrompt;
+            document.getElementById('ui-instruction').innerHTML = t.instruction;
+            document.getElementById('ui-lbl-formula').textContent = t.lblFormula;
+            document.getElementById('ui-lbl-target').textContent = t.lblTarget;
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-menu').textContent = t.btnMenu;
+
+            if (!categoryScreen.classList.contains('hidden')) renderCategories();
+
+            if (!gameArea.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+
+                // Update Next Button
+                if (isAnswered && currentQuestionIndex + 1 === totalQ) {
+                    nextBtn.textContent = t.btnFinish;
+                } else {
+                    nextBtn.textContent = t.btnNext;
+                }
+
+                if (!feedbackBox.classList.contains('hidden') && !isAnswered) {
+                     if(feedbackBox.classList.contains('bg-red-100')){
+                        const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+                        let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                        showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300");
+                     } else {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                     }
+                }
+            }
+
+            if (!resultScreen.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                let scoreText = t.roundScore.replace('{score}', score).replace('{total}', totalQ);
+                document.getElementById('round-score').innerHTML = scoreText;
+                
+                if (roundTimeDisplay.dataset.time) {
+                    roundTimeDisplay.textContent = t.timeTaken.replace('{time}', roundTimeDisplay.dataset.time);
+                }
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-buttons-container');
+            container.innerHTML = '';
+            
+            gameData.forEach((cat, index) => {
+                const title = currentLang === 'en' ? cat.title_en : cat.title_zh;
+                const textColor = cat.id === 'boss' ? 'text-white' : cat.text;
+                const borderHover = `${cat.border} ${cat.hover}`;
+
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${borderHover} transition-all transform hover:-translate-y-1 text-left ${cat.id === 'boss' ? cat.color : 'bg-white'}`;
+                btn.onclick = () => startCategory(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${cat.icon}</span>
+                    <span class="text-xl font-bold ${textColor}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function startCategory(index) {
+            activeCategoryIndex = index;
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            const cat = gameData[index];
+            headerBg.className = `${cat.color} text-white p-4 sm:p-6 text-center relative transition-colors duration-500`;
+            
+            categoryScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            
+            targetFormula.innerHTML = q.f;
+            targetVariable.innerHTML = q.t + " = ?";
+            
+            // Render 3 Options
+            optionsContainer.innerHTML = '';
+            q.opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                // Use math-text class for better formula rendering
+                btn.className = "btn-option bg-white text-fuchsia-700 border-2 border-fuchsia-200 font-bold py-5 px-2 rounded-xl text-xl sm:text-2xl shadow-sm hover:bg-fuchsia-50 math-text";
+                btn.innerHTML = optText;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+            
+            updateUI();
+
+            // Pop animations
+            targetFormula.classList.remove('pop');
+            void targetFormula.offsetWidth; 
+            targetFormula.classList.add('pop');
+            
+            targetVariable.classList.remove('pop');
+            void targetVariable.offsetWidth; 
+            targetVariable.classList.add('pop');
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return;
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+
+            if (selectedIndex === q.ans) {
+                // Correct
+                isAnswered = true;
+                score++;
+                
+                btnElement.classList.remove('bg-white', 'border-fuchsia-200', 'text-fuchsia-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                
+                nextBtn.classList.remove('hidden');
+                nextBtn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                
+                // Stop timer if it's the last question
+                if (currentQuestionIndex + 1 === totalQ) {
+                    let finalTime = stopTimer();
+                    roundTimeDisplay.dataset.time = finalTime;
+                }
+                
+                updateUI(); 
+
+            } else {
+                // Incorrect
+                btnElement.classList.add('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                btnElement.classList.remove('bg-white', 'border-fuchsia-200', 'text-fuchsia-700');
+                
+                setTimeout(() => {
+                    btnElement.classList.remove('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                    btnElement.classList.add('bg-white', 'border-fuchsia-200', 'text-fuchsia-700');
+                }, 800);
+
+                let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-4 p-4 rounded-xl text-sm sm:text-base pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+            currentQuestionIndex++;
+            if (currentQuestionIndex < totalQ) {
+                loadQuestion();
+            } else {
+                endCategory();
+            }
+        }
+
+        function endCategory() {
+            gameArea.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            clearInterval(timerInterval);
+            activeCategoryIndex = -1;
+            currentQuestionIndex = -1;
+            headerBg.className = `bg-fuchsia-600 text-white p-4 sm:p-6 text-center relative transition-colors duration-500 shrink-0`;
+            resultScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            categoryScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Initialize UI Instantly 
+        updateUI();
+
+    </script>
+</body>
+</html>

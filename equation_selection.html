@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: Equation Selection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .btn-option { transition: all 0.2s ease-in-out; }
+        .btn-option:active { transform: scale(0.95); }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-violet-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-violet-700 border-2 border-violet-300 hover:bg-violet-100 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-violet-700 border-2 border-violet-300 hover:bg-violet-100 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-violet-200 mt-12 sm:mt-0 flex flex-col max-h-[95vh]">
+        
+        <!-- Header -->
+        <div class="bg-violet-600 text-white p-6 text-center relative transition-colors duration-500 shrink-0" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">📐 The Architect</h1>
+            <p class="text-violet-100 text-lg font-bold" id="ui-subtitle">Skill 5: Equation Selection</p>
+        </div>
+
+        <!-- Scrollable Content Area -->
+        <div class="overflow-y-auto flex-grow">
+            <!-- CATEGORY SCREEN -->
+            <div id="category-screen" class="p-6 pop">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-prompt">Select a Book to Practice:</h2>
+                <div class="space-y-3" id="category-buttons-container">
+                    <!-- Buttons injected via JS -->
+                </div>
+            </div>
+
+            <!-- GAME AREA SCREEN -->
+            <div class="p-6 text-center pop hidden" id="game-area">
+                
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-500 font-bold" id="question-counter">Case 1 / 10</span>
+                    <div class="flex gap-2">
+                        <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                            ⏱️ 0.0s
+                        </div>
+                        <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                            Score: 0 ⭐
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Word Problem -->
+                <div class="text-lg sm:text-xl font-bold text-gray-800 mb-6 py-4 px-4 bg-gray-50 rounded-xl border-2 border-gray-200 shadow-inner" id="target-problem">
+                    Word problem goes here...
+                </div>
+
+                <!-- Step 1: Variable Mining -->
+                <div id="step-1-section" class="mb-6">
+                    <p class="text-violet-600 mb-3 font-black uppercase tracking-wide text-sm" id="ui-step1-inst">Step 1: Identify Knowns & Unknowns</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="var-options-container">
+                        <!-- Variable Options -->
+                    </div>
+                </div>
+
+                <!-- Step 2: Equation Selection (Hidden initially) -->
+                <div id="step-2-section" class="mb-6 hidden pop">
+                    <div class="bg-violet-100 rounded-xl border-2 border-violet-300 p-3 mb-4 shadow-inner text-left flex justify-between items-center">
+                        <div><span class="text-xs text-violet-500 font-bold uppercase" id="ui-lbl-given">Given:</span> <span class="text-base font-black text-violet-800" id="confirmed-clues">u, a, t</span></div>
+                        <div><span class="text-xs text-violet-500 font-bold uppercase" id="ui-lbl-find">Find:</span> <span class="text-base font-black text-rose-600" id="confirmed-target">v</span></div>
+                    </div>
+                    <p class="text-violet-600 mb-3 font-black uppercase tracking-wide text-sm" id="ui-step2-inst">Step 2: Select the Equation</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="eq-options-container">
+                        <!-- Equation Options -->
+                    </div>
+                </div>
+
+                <!-- Next Button -->
+                <button id="next-btn" onclick="nextQuestion()" 
+                    class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 mt-4">
+                    Next Case ➡️
+                </button>
+
+                <!-- Feedback Message -->
+                <div id="feedback-box" class="mt-4 p-4 rounded-xl hidden text-base sm:text-lg font-bold text-left">
+                    <!-- Feedback text goes here -->
+                </div>
+            </div>
+
+            <!-- ROUND COMPLETE SCREEN -->
+            <div id="result-screen" class="p-8 text-center hidden pop">
+                <div class="text-6xl mb-4">🏆</div>
+                <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Blueprints Ready!</h2>
+                <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/10.</p>
+                <div class="bg-blue-50 text-blue-700 font-black text-2xl py-3 rounded-xl mb-6 border-2 border-blue-200" id="round-time">
+                    ⏱️ Time: 0.0s
+                </div>
+                
+                <div class="space-y-3">
+                    <button onclick="goHome()" id="ui-btn-menu"
+                        class="w-full bg-violet-600 hover:bg-violet-700 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                        Choose Another Book 📚
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Bilingual Dictionary
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "📐 The Architect",
+                subtitle: "Skill 5: Equation Selection",
+                selectPrompt: "Select a Book to Practice:",
+                questionPrefix: "Case",
+                scorePrefix: "Score:",
+                step1Inst: "Step 1: Identify Knowns & Unknowns",
+                step2Inst: "Step 2: Select the Equation",
+                lblGiven: "Given:",
+                lblFind: "Find:",
+                btnNext: "Next Case ➡️",
+                btnFinish: "Finish Blueprint 🏁",
+                btnHome: "Home",
+                msgCorrect1: "Variables identified! Now, find the link.",
+                msgCorrect2: "Perfect Match! 🎉",
+                msgIncorrect: "Oops! Let's review.",
+                solPrefix: "💡 <b>Architect's Note:</b><br>",
+                roundComplete: "Blueprints Ready!",
+                roundScore: "You scored <b>{score}/{total}</b>.",
+                timeTaken: "⏱️ Time Taken: {time}s",
+                btnMenu: "Choose Another Book 📚"
+            },
+            zh: {
+                langBtn: "English",
+                title: "📐 公式建築師",
+                subtitle: "技能 5：選擇公式",
+                selectPrompt: "請選擇一冊進行練習：",
+                questionPrefix: "案件",
+                scorePrefix: "分數:",
+                step1Inst: "步驟 1：找出已知線索與目標未知數",
+                step2Inst: "步驟 2：選擇正確公式",
+                lblGiven: "已知:",
+                lblFind: "目標:",
+                btnNext: "下一宗案件 ➡️",
+                btnFinish: "完成設計圖 🏁",
+                btnHome: "主目錄",
+                msgCorrect1: "變量提取成功！現在找出連結它們的公式。",
+                msgCorrect2: "完美配對！🎉",
+                msgIncorrect: "哎呀！讓我們覆核一下。",
+                solPrefix: "💡 <b>建築師筆記：</b><br>",
+                roundComplete: "設計圖準備完畢！",
+                roundScore: "你在本冊獲得 <b>{score}/{total}</b> 分。",
+                timeTaken: "⏱️ 耗時：{time}秒",
+                btnMenu: "選擇其他冊 📚"
+            }
+        };
+
+        // Book-Based Equation Data (10 cases per book, progressively difficult)
+        const gameData = [
+            {
+                id: "book1", icon: "🔥", color: "bg-red-600", border: "border-red-200", hover: "hover:bg-red-50", text: "text-red-700",
+                title_en: "Book 1: Heat & Gases", title_zh: "第一冊：熱和氣體",
+                questions: [
+                    {   // Q1
+                        q_en: "Calculate the energy required to raise the temperature of 2 kg of water by 15°C.", q_zh: "計算將 2 kg 水的溫度升高 15°C 所需的能量。",
+                        var_opts: ["Given: m, ΔT | Find: E", "Given: m, l | Find: E", "Given: m, c, ΔT | Find: E", "Given: C, ΔT | Find: E"], var_ans: 2,
+                        eq_opts: ["E = ml", "E = mcΔT", "E = CΔT", "E = Pt"], eq_ans: 1,
+                        v_hint_en: "Raising temperature requires mass (m), specific heat capacity (c), and temp change (ΔT).", v_hint_zh: "升高溫度需要質量 (m)、比熱容量 (c) 和溫度變化 (ΔT)。",
+                        e_hint_en: "Use the specific heat capacity formula.", e_hint_zh: "使用比熱容量公式。"
+                    },
+                    {   // Q2
+                        q_en: "How much energy is needed to melt 0.5 kg of ice at 0°C completely?", q_zh: "將 0.5 kg 處於 0°C 的冰完全融化需要多少能量？",
+                        var_opts: ["Given: m, c, ΔT | Find: E", "Given: m, l | Find: E", "Given: m, P | Find: E", "Given: C, ΔT | Find: E"], var_ans: 1,
+                        eq_opts: ["E = mcΔT", "E = Pt", "E = ml", "E = m/l"], eq_ans: 2,
+                        v_hint_en: "Melting happens at constant temperature. You only need mass (m) and latent heat (l).", v_hint_zh: "融化在恆溫下進行。你只需要質量 (m) 和潛熱 (l)。",
+                        e_hint_en: "Use the latent heat formula.", e_hint_zh: "使用潛熱公式。"
+                    },
+                    {   // Q3
+                        q_en: "A metal block has a heat capacity of 800 J/°C. Find the energy to heat it by 10°C.", q_zh: "一個金屬塊的熱容量為 800 J/°C。求將其加熱 10°C 所需的能量。",
+                        var_opts: ["Given: m, c, ΔT | Find: E", "Given: C, ΔT | Find: E", "Given: m, l | Find: E", "Given: P, t | Find: E"], var_ans: 1,
+                        eq_opts: ["E = mcΔT", "E = C / ΔT", "E = ml", "E = CΔT"], eq_ans: 3,
+                        v_hint_en: "Heat capacity is capital C. Mass is not needed.", v_hint_zh: "熱容量是大寫 C。不需要質量。",
+                        e_hint_en: "Energy equals Heat Capacity times Temp Change.", e_hint_zh: "能量等於熱容量乘以溫度變化。"
+                    },
+                    {   // Q4
+                        q_en: "A 2000 W heater is turned on for 60 s. How much energy is supplied?", q_zh: "一部 2000 W 的加熱器開啟了 60 秒。提供了多少能量？",
+                        var_opts: ["Given: P, t | Find: E", "Given: F, v | Find: E", "Given: m, c | Find: E", "Given: V, I | Find: E"], var_ans: 0,
+                        eq_opts: ["E = P / t", "E = Pt", "E = mgh", "E = mcΔT"], eq_ans: 1,
+                        v_hint_en: "Watts is Power (P), seconds is time (t).", v_hint_zh: "瓦特是功率 (P)，秒是時間 (t)。",
+                        e_hint_en: "Energy is Power multiplied by time.", e_hint_zh: "能量等於功率乘以時間。"
+                    },
+                    {   // Q5
+                        q_en: "A 50 W heater warms 2 kg of oil by 10°C in 300 s. Find the specific heat capacity of the oil.", q_zh: "一部 50 W 加熱器在 300 秒內將 2 kg 油加熱了 10°C。求油的比熱容量。",
+                        var_opts: ["Given: P, t, m, l | Find: c", "Given: E, m, ΔT | Find: c", "Given: P, t, m, ΔT | Find: c", "Given: P, m, C | Find: c"], var_ans: 2,
+                        eq_opts: ["Pt = ml", "Pt = mcΔT", "E = CΔT", "P = mcΔT / t"], eq_ans: 1,
+                        v_hint_en: "You are given Power, time, mass, and temp change. You need c.", v_hint_zh: "已知功率、時間、質量和溫度變化。需要求 c。",
+                        e_hint_en: "Energy supplied (Pt) equals energy gained (mcΔT).", e_hint_zh: "提供的能量 (Pt) 等於獲得的能量 (mcΔT)。"
+                    },
+                    {   // Q6
+                        q_en: "How long does a 500 W heater take to melt 1 kg of ice at 0°C?", q_zh: "500 W 的加熱器需要多長時間才能將 1 kg 的 0°C 冰融化？",
+                        var_opts: ["Given: P, m, l | Find: t", "Given: P, m, c, ΔT | Find: t", "Given: E, m | Find: t", "Given: P, m, C | Find: t"], var_ans: 0,
+                        eq_opts: ["Pt = mcΔT", "Pt = ml", "t = P / ml", "E = Pt"], eq_ans: 1,
+                        v_hint_en: "Melting involves latent heat (l). You have P and m, and need t.", v_hint_zh: "融化涉及潛熱 (l)。已知 P 和 m，要求 t。",
+                        e_hint_en: "Energy supplied (Pt) equals energy to melt (ml).", e_hint_zh: "提供的能量 (Pt) 等於融化所需的能量 (ml)。"
+                    },
+                    {   // Q7
+                        q_en: "A gas at 200 kPa is compressed from 5 m³ to 2 m³ at constant temperature. Find the new pressure.", q_zh: "氣體在恆溫下從 5 m³ 被壓縮至 2 m³，初始壓強為 200 kPa。求新壓強。",
+                        var_opts: ["Given: p₁, V₁, T₁ | Find: p₂", "Given: p₁, V₁, V₂ | Find: p₂", "Given: V₁, T₁, V₂ | Find: p₂", "Given: p₁, V₁, T₂ | Find: p₂"], var_ans: 1,
+                        eq_opts: ["p₁/V₁ = p₂/V₂", "p₁T₁ = p₂T₂", "V₁/T₁ = V₂/T₂", "p₁V₁ = p₂V₂"], eq_ans: 3,
+                        v_hint_en: "Temperature is constant, so you only need p and V.", v_hint_zh: "溫度恆定，所以只需要 p 和 V。",
+                        e_hint_en: "Boyle's Law: Pressure × Volume is constant.", e_hint_zh: "玻意耳定律：壓強 × 體積是常數。"
+                    },
+                    {   // Q8
+                        q_en: "A gas at 300 K and 2 m³ is heated at constant pressure to 600 K. Find the new volume.", q_zh: "氣體在 300 K 和 2 m³ 下在恆定壓強下加熱至 600 K。求新體積。",
+                        var_opts: ["Given: T₁, V₁, p₁ | Find: V₂", "Given: p₁, V₁, p₂ | Find: V₂", "Given: T₁, V₁, T₂ | Find: V₂", "Given: T₁, p₁, T₂ | Find: V₂"], var_ans: 2,
+                        eq_opts: ["p₁V₁ = p₂V₂", "V₁T₁ = V₂T₂", "V₁/T₁ = V₂/T₂", "p₁/T₁ = p₂/T₂"], eq_ans: 2,
+                        v_hint_en: "Pressure is constant, so you only need V and T.", v_hint_zh: "壓強恆定，所以只需要 V 和 T。",
+                        e_hint_en: "Charles' Law: Volume is directly proportional to Temp (in Kelvin).", e_hint_zh: "查理定律：體積與開爾文溫度成正比。"
+                    },
+                    {   // Q9
+                        q_en: "Find the new pressure if a gas at 100 kPa, 2 m³, and 300 K changes to 1 m³ and 600 K.", q_zh: "若氣體從 100 kPa、2 m³、300 K 變為 1 m³ 和 600 K，求新壓強。",
+                        var_opts: ["Given: p₁, V₁, T₁, p₂, T₂ | Find: V₂", "Given: p₁, V₁, T₁, V₂, T₂ | Find: p₂", "Given: p₁, V₁, T₁, V₂ | Find: p₂", "Given: V₁, T₁, V₂, T₂ | Find: p₂"], var_ans: 1,
+                        eq_opts: ["p₁V₁ = p₂V₂", "p₁/T₁ = p₂/T₂", "p₁V₁/T₁ = p₂V₂/T₂", "p₁T₁/V₁ = p₂T₂/V₂"], eq_ans: 2,
+                        v_hint_en: "All three state variables (p, V, T) change.", v_hint_zh: "所有三個狀態變數 (p, V, T) 均發生變化。",
+                        e_hint_en: "Use the general gas law.", e_hint_zh: "使用通用氣體定律。"
+                    },
+                    {   // Q10
+                        q_en: "A 50 N force acts over a surface area of 2 m². What is the gas pressure?", q_zh: "50 N 的力作用在 2 m² 的表面積上。氣體壓強是多少？",
+                        var_opts: ["Given: F, A | Find: p", "Given: m, V | Find: p", "Given: F, s | Find: p", "Given: W, A | Find: p"], var_ans: 0,
+                        eq_opts: ["p = F × A", "p = F / A", "p = A / F", "p = F / s"], eq_ans: 1,
+                        v_hint_en: "Newtons is Force (F), m² is Area (A).", v_hint_zh: "牛頓是力 (F)，m² 是面積 (A)。",
+                        e_hint_en: "Pressure is Force per unit Area.", e_hint_zh: "壓強是每單位面積所受的力。"
+                    }
+                ]
+            },
+            {
+                id: "book2", icon: "🚀", color: "bg-blue-600", border: "border-blue-200", hover: "hover:bg-blue-50", text: "text-blue-700",
+                title_en: "Book 2: Force & Motion", title_zh: "第二冊：力和運動",
+                questions: [
+                    {   // Q1
+                        q_en: "A car accelerates from 10 m/s to 20 m/s in 5 s. Find its acceleration.", q_zh: "一輛汽車在 5 秒內從 10 m/s 加速到 20 m/s。求其加速度。",
+                        var_opts: ["Given: u, v, s | Find: a", "Given: u, v, t | Find: a", "Given: u, t, s | Find: a", "Given: v, t, s | Find: a"], var_ans: 1,
+                        eq_opts: ["v² = u² + 2as", "s = ut + ½at²", "v = u + at", "s = ½(u+v)t"], eq_ans: 2,
+                        v_hint_en: "You have initial speed (u), final speed (v), and time (t).", v_hint_zh: "你有初速 (u)、最終速率 (v) 和時間 (t)。",
+                        e_hint_en: "Pick the equation that does not contain 's' (displacement).", e_hint_zh: "選擇不包含 's' (位移) 的公式。"
+                    },
+                    {   // Q2
+                        q_en: "A ball dropped from rest takes 3 s to hit the ground. Find the distance fallen.", q_zh: "一個從靜止釋放的球需時 3 秒落地。求下落距離。",
+                        var_opts: ["Given: u, v, t | Find: s", "Given: u, a, t | Find: s", "Given: v, a, t | Find: s", "Given: u, a, v | Find: s"], var_ans: 1,
+                        eq_opts: ["s = ½(u+v)t", "v² = u² + 2as", "v = u + at", "s = ut + ½at²"], eq_ans: 3,
+                        v_hint_en: "'Dropped' means u=0 and a=9.81. You are given t=3.", v_hint_zh: "「釋放」代表 u=0 且 a=9.81。已知 t=3。",
+                        e_hint_en: "Pick the equation that links u, a, t, and s (without v).", e_hint_zh: "選擇連結 u、a、t 和 s（沒有 v）的公式。"
+                    },
+                    {   // Q3
+                        q_en: "A bike traveling at 15 m/s brakes with a deceleration of 3 m/s² until it stops. Find the braking distance.", q_zh: "一輛以 15 m/s 行駛的單車以 3 m/s² 減速直至停下。求煞車距離。",
+                        var_opts: ["Given: u, v, a | Find: s", "Given: u, v, t | Find: s", "Given: u, a, t | Find: s", "Given: v, a, t | Find: s"], var_ans: 0,
+                        eq_opts: ["v = u + at", "s = ut + ½at²", "v² = u² + 2as", "s = ½(u+v)t"], eq_ans: 2,
+                        v_hint_en: "u=15, 'stops' means v=0. Deceleration means a=-3.", v_hint_zh: "u=15，「停下」代表 v=0。減速代表 a=-3。",
+                        e_hint_en: "Pick the equation that does not contain 't' (time).", e_hint_zh: "選擇不包含 't' (時間) 的公式。"
+                    },
+                    {   // Q4
+                        q_en: "What force is needed to accelerate a 1200 kg car at 2 m/s²?", q_zh: "需要多大的力才能使 1200 kg 的汽車以 2 m/s² 加速？",
+                        var_opts: ["Given: m, v | Find: F", "Given: W, a | Find: F", "Given: m, a | Find: F", "Given: p, t | Find: F"], var_ans: 2,
+                        eq_opts: ["F = m/a", "F = ma", "F = mv", "F = a/m"], eq_ans: 1,
+                        v_hint_en: "You have mass (m) and acceleration (a).", v_hint_zh: "你有質量 (m) 和加速度 (a)。",
+                        e_hint_en: "Newton's Second Law.", e_hint_zh: "牛頓第二定律。"
+                    },
+                    {   // Q5
+                        q_en: "Find the momentum of a 0.5 kg football flying at 20 m/s.", q_zh: "求一個 0.5 kg、以 20 m/s 飛行的足球的動量。",
+                        var_opts: ["Given: m, a | Find: p", "Given: F, t | Find: p", "Given: m, v | Find: p", "Given: m, s | Find: p"], var_ans: 2,
+                        eq_opts: ["p = ma", "p = ½mv²", "p = F/t", "p = mv"], eq_ans: 3,
+                        v_hint_en: "Momentum uses mass (m) and velocity (v).", v_hint_zh: "動量使用質量 (m) 和速度 (v)。",
+                        e_hint_en: "Momentum is mass times velocity.", e_hint_zh: "動量是質量乘以速度。"
+                    },
+                    {   // Q6
+                        q_en: "A constant force of 50 N pushes a box 4 m across the floor. Calculate the work done.", q_zh: "50 N 的恆力將一個盒子在地上推動 4 m。計算所作的功。",
+                        var_opts: ["Given: m, s | Find: W", "Given: F, v | Find: W", "Given: F, s | Find: W", "Given: F, t | Find: W"], var_ans: 2,
+                        eq_opts: ["W = F/s", "W = Fs", "W = Fv", "W = ½Fs²"], eq_ans: 1,
+                        v_hint_en: "Force (F) and distance/displacement (s).", v_hint_zh: "力 (F) 和距離/位移 (s)。",
+                        e_hint_en: "Work Done is Force multiplied by distance in the same direction.", e_hint_zh: "作功等於力乘以同方向上的距離。"
+                    },
+                    {   // Q7
+                        q_en: "A crane lifts a 500 kg load to a height of 10 m. What is the gain in potential energy?", q_zh: "起重機將 500 kg 的重物吊高 10 m。勢能增加了多少？",
+                        var_opts: ["Given: m, v | Find: PE", "Given: m, a | Find: PE", "Given: F, s | Find: PE", "Given: m, h | Find: PE"], var_ans: 3,
+                        eq_opts: ["PE = ½mv²", "PE = mgh", "PE = Fs", "PE = ma/h"], eq_ans: 1,
+                        v_hint_en: "You have mass (m) and height (h). Gravity (g) is always known.", v_hint_zh: "你有質量 (m) 和高度 (h)。重力 (g) 永遠是已知的。",
+                        e_hint_en: "Gravitational potential energy formula.", e_hint_zh: "重力勢能公式。"
+                    },
+                    {   // Q8
+                        q_en: "Calculate the kinetic energy of a 2000 kg truck moving at 15 m/s.", q_zh: "計算一輛 2000 kg、以 15 m/s 行駛的貨車的動能。",
+                        var_opts: ["Given: m, a | Find: KE", "Given: m, v | Find: KE", "Given: p, m | Find: KE", "Given: m, h | Find: KE"], var_ans: 1,
+                        eq_opts: ["KE = mv", "KE = mgh", "KE = ½mv²", "KE = mv²"], eq_ans: 2,
+                        v_hint_en: "Kinetic energy needs mass (m) and velocity (v).", v_hint_zh: "動能需要質量 (m) 和速度 (v)。",
+                        e_hint_en: "Don't forget the half and the square!", e_hint_zh: "不要忘記二分之一和平方！"
+                    },
+                    {   // Q9
+                        q_en: "A car engine exerts a 3000 N driving force while moving at a constant 20 m/s. Find its power.", q_zh: "汽車引擎在以 20 m/s 恆定速率行駛時施加 3000 N 的驅動力。求其功率。",
+                        var_opts: ["Given: F, s | Find: P", "Given: W, t | Find: P", "Given: m, v | Find: P", "Given: F, v | Find: P"], var_ans: 3,
+                        eq_opts: ["P = W/t", "P = Fv", "P = F/v", "P = ½Fv²"], eq_ans: 1,
+                        v_hint_en: "You have Force (F) and constant velocity (v).", v_hint_zh: "你有力 (F) 和恆定速度 (v)。",
+                        e_hint_en: "Power is Work/time. Since Work=Fs and s/t=v, Power = Fv.", e_hint_zh: "功率是作功/時間。由於作功=Fs 且 s/t=v，所以功率 = Fv。"
+                    },
+                    {   // Q10
+                        q_en: "A 0.05 kg tennis ball hits a wall at 30 m/s and bounces back at 20 m/s in 0.1 s. Find the average impact force.", q_zh: "一個 0.05 kg 的網球以 30 m/s 擊中牆壁，並在 0.1 秒內以 20 m/s 反彈。求平均撞擊力。",
+                        var_opts: ["Given: m, u, v, t | Find: F", "Given: m, a, s | Find: F", "Given: p, v, t | Find: F", "Given: m, u, v | Find: F"], var_ans: 0,
+                        eq_opts: ["F = m(v-u) / t", "F = m(v+u) / t", "F = ½m(v²-u²) / t", "F = mv / t"], eq_ans: 0,
+                        v_hint_en: "You have mass, initial speed, final speed (opposite direction!), and time.", v_hint_zh: "你有質量、初速、最終速率（相反方向！），以及時間。",
+                        e_hint_en: "Force is the rate of change of momentum: (final p - initial p) / t.", e_hint_zh: "力是動量的改變率：(最終 p - 初始 p) / t。"
+                    }
+                ]
+            },
+            {
+                id: "book3", icon: "🌊", color: "bg-teal-600", border: "border-teal-200", hover: "hover:bg-teal-50", text: "text-teal-700",
+                title_en: "Book 3: Wave Motion", title_zh: "第三冊：波動",
+                questions: [
+                    {   // Q1
+                        q_en: "A water wave has a frequency of 5 Hz and a wavelength of 0.4 m. Find its speed.", q_zh: "水波的頻率為 5 Hz，波長為 0.4 m。求其速率。",
+                        var_opts: ["Given: f, T | Find: v", "Given: f, λ | Find: v", "Given: λ, T | Find: v", "Given: v, λ | Find: f"], var_ans: 1,
+                        eq_opts: ["v = f/λ", "v = λ/f", "v = fλ", "v = 1/fλ"], eq_ans: 2,
+                        v_hint_en: "Hz is frequency (f), meters is wavelength (λ).", v_hint_zh: "Hz 是頻率 (f)，米是波長 (λ)。",
+                        e_hint_en: "The universal wave equation.", e_hint_zh: "通用波動方程。"
+                    },
+                    {   // Q2
+                        q_en: "The period of a pendulum is 0.5 s. What is its frequency?", q_zh: "鐘擺的週期是 0.5 秒。它的頻率是多少？",
+                        var_opts: ["Given: t | Find: f", "Given: T | Find: f", "Given: v | Find: f", "Given: λ | Find: f"], var_ans: 1,
+                        eq_opts: ["f = v/T", "f = T", "f = 1/T", "f = T²"], eq_ans: 2,
+                        v_hint_en: "Period is capital T.", v_hint_zh: "週期是大寫 T。",
+                        e_hint_en: "Frequency is the reciprocal of Period.", e_hint_zh: "頻率是週期的倒數。"
+                    },
+                    {   // Q3
+                        q_en: "Light travels at 2 × 10⁸ m/s in glass. Find the refractive index of glass (c = 3 × 10⁸ m/s).", q_zh: "光在玻璃中的速率為 2 × 10⁸ m/s。求玻璃的折射率 (c = 3 × 10⁸ m/s)。",
+                        var_opts: ["Given: c, v | Find: n", "Given: i, r | Find: n", "Given: λ₁, λ₂ | Find: n", "Given: c, λ | Find: n"], var_ans: 0,
+                        eq_opts: ["n = v/c", "n = c/v", "n = c × v", "n = c - v"], eq_ans: 1,
+                        v_hint_en: "You have speed in vacuum (c) and speed in medium (v).", v_hint_zh: "你有真空中的光速 (c) 和介質中的速率 (v)。",
+                        e_hint_en: "Refractive index compares vacuum speed to medium speed.", e_hint_zh: "折射率比較真空光速與介質速率。"
+                    },
+                    {   // Q4
+                        q_en: "A light ray hits water at an angle of incidence of 40°. The angle of refraction is 29°. Find the refractive index.", q_zh: "光線以 40° 的入射角射入水中。折射角為 29°。求折射率。",
+                        var_opts: ["Given: c, v | Find: n", "Given: θ₁, θ₂ | Find: n", "Given: i, r | Find: n", "Given: c | Find: n"], var_ans: 2,
+                        eq_opts: ["n = i / r", "n = sin(r) / sin(i)", "n = sin(i) / sin(r)", "n = cos(i) / cos(r)"], eq_ans: 2,
+                        v_hint_en: "Incidence (i) and refraction (r).", v_hint_zh: "入射 (i) 和 折射 (r)。",
+                        e_hint_en: "Snell's Law uses the sine function.", e_hint_zh: "斯涅爾定律使用正弦函數 (sine)。"
+                    },
+                    {   // Q5
+                        q_en: "The refractive index of diamond is 2.4. Find its critical angle.", q_zh: "鑽石的折射率為 2.4。求其臨界角。",
+                        var_opts: ["Given: n | Find: c (angle)", "Given: v | Find: c (angle)", "Given: n | Find: i", "Given: r | Find: c (angle)"], var_ans: 0,
+                        eq_opts: ["c = 1/n", "sin c = n", "cos c = 1/n", "sin c = 1/n"], eq_ans: 3,
+                        v_hint_en: "You only have 'n'. You are looking for the critical angle 'c'.", v_hint_zh: "你只有 'n'。你要求的是臨界角 'c'。",
+                        e_hint_en: "At the critical angle, angle of refraction is 90° (sin 90 = 1).", e_hint_zh: "在臨界角時，折射角為 90° (sin 90 = 1)。"
+                    },
+                    {   // Q6
+                        q_en: "An object is 15 cm from a convex lens of focal length 10 cm. Find the image distance.", q_zh: "物體距離焦距為 10 cm 的凸透鏡 15 cm。求像距。",
+                        var_opts: ["Given: u, m | Find: v", "Given: u, f | Find: v", "Given: v, f | Find: u", "Given: m, f | Find: v"], var_ans: 1,
+                        eq_opts: ["f = u + v", "v = u - f", "1/f = 1/u + 1/v", "1/v = 1/u + 1/f"], eq_ans: 2,
+                        v_hint_en: "Object distance (u) and focal length (f) are given.", v_hint_zh: "已知物距 (u) 和焦距 (f)。",
+                        e_hint_en: "The lens formula uses reciprocals (1/x).", e_hint_zh: "透鏡公式使用倒數 (1/x)。"
+                    },
+                    {   // Q7
+                        q_en: "An image is 30 cm from a lens, while the object is 10 cm away. Find the magnification.", q_zh: "影像距離透鏡 30 cm，而物體距離 10 cm。求放大率。",
+                        var_opts: ["Given: f, u | Find: m", "Given: u, v | Find: m", "Given: f, v | Find: m", "Given: h_i, h_o | Find: m"], var_ans: 1,
+                        eq_opts: ["m = u / v", "m = uv", "m = v / u", "m = u + v"], eq_ans: 2,
+                        v_hint_en: "Image distance (v) and object distance (u).", v_hint_zh: "像距 (v) 和物距 (u)。",
+                        e_hint_en: "Magnification is Image Distance divided by Object Distance.", e_hint_zh: "放大率是像距除以物距。"
+                    },
+                    {   // Q8
+                        q_en: "In a double-slit experiment, slit separation is a, screen distance is D, and wavelength is λ. Find the fringe separation.", q_zh: "在雙縫實驗中，狹縫間距為 a，屏幕距離為 D，波長為 λ。求條紋間距。",
+                        var_opts: ["Given: a, D, λ | Find: Δy", "Given: d, θ, λ | Find: Δy", "Given: a, D, f | Find: Δy", "Given: d, D, λ | Find: Δy"], var_ans: 0,
+                        eq_opts: ["Δy = λa / D", "Δy = λD / a", "Δy = Da / λ", "Δy = λ / Da"], eq_ans: 1,
+                        v_hint_en: "You have a, D, and λ. Target is fringe separation Δy.", v_hint_zh: "你有 a、D 和 λ。目標是條紋間距 Δy。",
+                        e_hint_en: "Separation increases if screen is further (D) or wavelength (λ) is larger.", e_hint_zh: "如果屏幕更遠 (D) 或波長 (λ) 更長，間距會增加。"
+                    },
+                    {   // Q9
+                        q_en: "A diffraction grating has spacing d. The 2nd order maximum for light λ occurs at angle θ. Which formula links them?", q_zh: "衍射光柵的間距為 d。波長為 λ 的光的第二級極大值出現在角度 θ。哪個公式連結了它們？",
+                        var_opts: ["Given: d, n, λ | Find: θ", "Given: a, D, λ | Find: θ", "Given: d, θ, λ | Find: n", "Given: d, θ, n | Find: λ"], var_ans: 0,
+                        eq_opts: ["d cosθ = nλ", "d sinθ = nλ", "n sinθ = dλ", "sinθ = dnλ"], eq_ans: 1,
+                        v_hint_en: "Grating spacing (d), order (n), and wavelength (λ).", v_hint_zh: "光柵間距 (d)、級數 (n) 和波長 (λ)。",
+                        e_hint_en: "The grating equation uses sine.", e_hint_zh: "光柵方程使用正弦 (sine)。"
+                    },
+                    {   // Q10
+                        q_en: "A radio wave has a frequency of 100 MHz. What is its wavelength in air? (v = 3 × 10⁸ m/s)", q_zh: "無線電波的頻率為 100 MHz。它在空氣中的波長是多少？(v = 3 × 10⁸ m/s)",
+                        var_opts: ["Given: f, T | Find: λ", "Given: f, v | Find: λ", "Given: v, T | Find: λ", "Given: c, n | Find: λ"], var_ans: 1,
+                        eq_opts: ["λ = fv", "λ = f / v", "λ = v / f", "λ = 1 / fv"], eq_ans: 2,
+                        v_hint_en: "You have frequency (f) and wave speed (v).", v_hint_zh: "你有頻率 (f) 和波速 (v)。",
+                        e_hint_en: "From v = fλ, isolate λ.", e_hint_zh: "從 v = fλ，將 λ 獨立出來。"
+                    }
+                ]
+            },
+            {
+                id: "book4", icon: "⚡", color: "bg-purple-600", border: "border-purple-200", hover: "hover:bg-purple-50", text: "text-purple-700",
+                title_en: "Book 4: Electricity", title_zh: "第四冊：電和磁",
+                questions: [
+                    {   // Q1
+                        q_en: "A 10 Ω resistor has a current of 2 A flowing through it. Find the voltage across it.", q_zh: "有 2 A 的電流流過一個 10 Ω 的電阻器。求其兩端的電壓。",
+                        var_opts: ["Given: R, I | Find: P", "Given: R, I | Find: V", "Given: R, V | Find: I", "Given: P, I | Find: V"], var_ans: 1,
+                        eq_opts: ["V = I/R", "V = R/I", "V = IR", "V = I²R"], eq_ans: 2,
+                        v_hint_en: "Resistance (R) and Current (I). Need Voltage (V).", v_hint_zh: "電阻 (R) 和 電流 (I)。需要求電壓 (V)。",
+                        e_hint_en: "Ohm's Law.", e_hint_zh: "歐姆定律。"
+                    },
+                    {   // Q2
+                        q_en: "A 12 V battery supplies 3 A to a bulb. What is the electrical power?", q_zh: "12 V 的電池向燈泡提供 3 A 的電流。電功率是多少？",
+                        var_opts: ["Given: V, R | Find: P", "Given: I, R | Find: P", "Given: V, I | Find: E", "Given: V, I | Find: P"], var_ans: 3,
+                        eq_opts: ["P = V/I", "P = VI", "P = I/V", "P = V²I"], eq_ans: 1,
+                        v_hint_en: "Voltage (V) and Current (I) are given.", v_hint_zh: "已知電壓 (V) 和電流 (I)。",
+                        e_hint_en: "Power is Voltage times Current.", e_hint_zh: "功率是電壓乘以電流。"
+                    },
+                    {   // Q3
+                        q_en: "A current of 5 A flows for 60 s. How much charge passes through?", q_zh: "5 A 的電流流動了 60 秒。有多少電荷通過？",
+                        var_opts: ["Given: I, t | Find: Q", "Given: V, t | Find: Q", "Given: I, R | Find: Q", "Given: E, t | Find: Q"], var_ans: 0,
+                        eq_opts: ["Q = I/t", "Q = t/I", "Q = It", "Q = VIt"], eq_ans: 2,
+                        v_hint_en: "Current (I) and time (t). Charge is Q.", v_hint_zh: "電流 (I) 和時間 (t)。電荷是 Q。",
+                        e_hint_en: "Charge is the rate of current flow multiplied by time.", e_hint_zh: "電荷是電流流動率乘以時間。"
+                    },
+                    {   // Q4
+                        q_en: "Find the power dissipated by a 5 Ω resistor carrying 4 A.", q_zh: "求載有 4 A 電流的 5 Ω 電阻器所消耗的功率。",
+                        var_opts: ["Given: V, R | Find: P", "Given: I, R | Find: P", "Given: V, I | Find: P", "Given: E, t | Find: P"], var_ans: 1,
+                        eq_opts: ["P = IR", "P = I/R", "P = I²R", "P = V²/R"], eq_ans: 2,
+                        v_hint_en: "You don't have Voltage. You have I and R.", v_hint_zh: "你沒有電壓。你有 I 和 R。",
+                        e_hint_en: "Substitute V=IR into P=VI.", e_hint_zh: "將 V=IR 代入 P=VI。"
+                    },
+                    {   // Q5
+                        q_en: "How much energy is consumed by a 12 V device drawing 2 A for 10 s?", q_zh: "一個 12 V 的設備抽取 2 A 電流 10 秒，消耗了多少能量？",
+                        var_opts: ["Given: V, I, t | Find: P", "Given: V, I, t | Find: E", "Given: V, I, t | Find: Q", "Given: P, t | Find: E"], var_ans: 1,
+                        eq_opts: ["E = V/It", "E = VI/t", "E = VIt", "E = I²Rt"], eq_ans: 2,
+                        v_hint_en: "Voltage, Current, and Time. Find Energy (E).", v_hint_zh: "電壓、電流和時間。求能量 (E)。",
+                        e_hint_en: "Energy = Power × time. Power = VI.", e_hint_zh: "能量 = 功率 × 時間。功率 = VI。"
+                    },
+                    {   // Q6
+                        q_en: "A wire has resistivity ρ, length l, and cross-sectional area A. Find its resistance R.", q_zh: "導線的電阻率為 ρ，長度為 l，橫截面積為 A。求其電阻 R。",
+                        var_opts: ["Given: ρ, l, V | Find: R", "Given: ρ, l, A | Find: R", "Given: σ, l, A | Find: R", "Given: V, I, A | Find: R"], var_ans: 1,
+                        eq_opts: ["R = ρA / l", "R = A / ρl", "R = ρl / A", "R = ρlA"], eq_ans: 2,
+                        v_hint_en: "Resistivity is ρ (rho).", v_hint_zh: "電阻率是 ρ (rho)。",
+                        e_hint_en: "Resistance is directly proportional to length and inversely proportional to area.", e_hint_zh: "電阻與長度成正比，與面積成反比。"
+                    },
+                    {   // Q7
+                        q_en: "Two resistors R₁ and R₂ are connected in series. Find the equivalent resistance.", q_zh: "兩個電阻器 R₁ 和 R₂ 串聯連接。求等效電阻。",
+                        var_opts: ["Given: R₁, R₂, parallel | Find: R", "Given: V₁, V₂ | Find: R", "Given: R₁, R₂, series | Find: R", "Given: I₁, I₂ | Find: R"], var_ans: 2,
+                        eq_opts: ["1/R = 1/R₁ + 1/R₂", "R = (R₁R₂) / (R₁+R₂)", "R = R₁ - R₂", "R = R₁ + R₂"], eq_ans: 3,
+                        v_hint_en: "Identify that they are in SERIES.", v_hint_zh: "確認它們是【串聯】的。",
+                        e_hint_en: "Series resistance simply adds up.", e_hint_zh: "串聯電阻直接相加。"
+                    },
+                    {   // Q8
+                        q_en: "Two resistors R₁ and R₂ are connected in parallel. Find the equivalent resistance.", q_zh: "兩個電阻器 R₁ 和 R₂ 並聯連接。求等效電阻。",
+                        var_opts: ["Given: R₁, R₂, series | Find: R", "Given: R₁, R₂, parallel | Find: R", "Given: V, I | Find: R", "Given: P, V | Find: R"], var_ans: 1,
+                        eq_opts: ["R = R₁ + R₂", "1/R = 1/R₁ + 1/R₂", "R = R₁ / R₂", "R = 1/R₁ + 1/R₂"], eq_ans: 1,
+                        v_hint_en: "Identify that they are in PARALLEL.", v_hint_zh: "確認它們是【並聯】的。",
+                        e_hint_en: "Parallel resistance uses reciprocals (1/...).", e_hint_zh: "並聯電阻使用倒數 (1/...)。"
+                    },
+                    {   // Q9
+                        q_en: "An ideal transformer has primary voltage Vp, primary turns Np, and secondary turns Ns. Find secondary voltage Vs.", q_zh: "理想變壓器具有初級電壓 Vp、初級線圈 Np 和次級線圈 Ns。求次級電壓 Vs。",
+                        var_opts: ["Given: Vp, Ip, Is | Find: Vs", "Given: Vp, Np, Ns | Find: Vs", "Given: Np, Ns, Is | Find: Vs", "Given: Vp, Np, Is | Find: Vs"], var_ans: 1,
+                        eq_opts: ["Vs = Vp(Np/Ns)", "Vs = Np/(Vp Ns)", "Vs = Vp(Ns/Np)", "Vs = Ns/(Vp Np)"], eq_ans: 2,
+                        v_hint_en: "You are dealing with turns (N) and voltage (V).", v_hint_zh: "你正在處理線圈圈數 (N) 和電壓 (V)。",
+                        e_hint_en: "Voltage ratio is directly equal to turns ratio. Vs/Vp = Ns/Np.", e_hint_zh: "電壓比直接等於圈數比。Vs/Vp = Ns/Np。"
+                    },
+                    {   // Q10
+                        q_en: "A straight wire of length l carrying current I is placed in a uniform magnetic field B. Find the magnetic force.", q_zh: "載有電流 I、長度為 l 的直導線置於均勻磁場 B 中。求磁力。",
+                        var_opts: ["Given: B, V, l | Find: F", "Given: E, I, l | Find: F", "Given: B, I, l | Find: F", "Given: B, I, A | Find: F"], var_ans: 2,
+                        eq_opts: ["F = B/Il", "F = BIl", "F = Il/B", "F = Bl/I"], eq_ans: 1,
+                        v_hint_en: "Magnetic field is B, Current is I, length is l.", v_hint_zh: "磁場是 B，電流是 I，長度是 l。",
+                        e_hint_en: "Force is directly proportional to all three.", e_hint_zh: "力與這三者都成正比。"
+                    }
+                ]
+            },
+            {
+                id: "book5", icon: "☢️", color: "bg-orange-600", border: "border-orange-200", hover: "hover:bg-orange-50", text: "text-orange-700",
+                title_en: "Book 5: Radioactivity", title_zh: "第五冊：放射現象",
+                questions: [
+                    {   // Q1
+                        q_en: "Calculate the energy released if a mass defect of Δm occurs in a nuclear reaction.", q_zh: "計算在核反應中若發生 Δm 的質量虧損所釋放的能量。",
+                        var_opts: ["Given: Δm, c | Find: E", "Given: m, v | Find: E", "Given: P, t | Find: E", "Given: Δm, g | Find: E"], var_ans: 0,
+                        eq_opts: ["E = ½ Δm c²", "E = Δm c²", "E = Δm / c²", "E = c² / Δm"], eq_ans: 1,
+                        v_hint_en: "Mass defect is Δm, speed of light is c.", v_hint_zh: "質量虧損是 Δm，光速是 c。",
+                        e_hint_en: "Einstein's famous mass-energy formula.", e_hint_zh: "愛因斯坦著名的質能公式。"
+                    },
+                    {   // Q2
+                        q_en: "A sample has half-life t_half. How many half-lives (n) have passed after time t?", q_zh: "樣本的半衰期為 t_half。在時間 t 之後，經過了多少個半衰期 (n)？",
+                        var_opts: ["Given: t_half, A₀ | Find: n", "Given: t, t_half | Find: n", "Given: t, A | Find: n", "Given: A₀, A | Find: n"], var_ans: 1,
+                        eq_opts: ["n = t_half / t", "n = t × t_half", "n = t / t_half", "n = t - t_half"], eq_ans: 2,
+                        v_hint_en: "You have total time (t) and the duration of one half-life (t_half).", v_hint_zh: "你有總時間 (t) 和一個半衰期的長度 (t_half)。",
+                        e_hint_en: "Divide the total time by the half-life duration.", e_hint_zh: "將總時間除以半衰期的時間長度。"
+                    },
+                    {   // Q3
+                        q_en: "Initial activity is A₀. What is the activity A after n half-lives?", q_zh: "初始活度為 A₀。經過 n 個半衰期後，活度 A 是多少？",
+                        var_opts: ["Given: A₀, t | Find: A", "Given: A₀, n | Find: A", "Given: N₀, n | Find: A", "Given: A₀, t_half | Find: A"], var_ans: 1,
+                        eq_opts: ["A = A₀(2)ⁿ", "A = A₀ / n", "A = A₀(½)ⁿ", "A = A₀ - ½n"], eq_ans: 2,
+                        v_hint_en: "You have initial activity and number of half-lives (n).", v_hint_zh: "你有初始活度和半衰期的數量 (n)。",
+                        e_hint_en: "Activity drops by a factor of 1/2 repeatedly.", e_hint_zh: "活度會不斷減半 (1/2)。"
+                    },
+                    {   // Q4
+                        q_en: "Initially there are N₀ undecayed nuclei. How many remain (N) after n half-lives?", q_zh: "最初有 N₀ 個未衰變原子核。經過 n 個半衰期後，剩下 (N) 多少個？",
+                        var_opts: ["Given: A₀, n | Find: N", "Given: N₀, n | Find: N", "Given: m₀, n | Find: N", "Given: N₀, t | Find: N"], var_ans: 1,
+                        eq_opts: ["N = N₀ - n", "N = N₀ / 2n", "N = N₀(2)ⁿ", "N = N₀(½)ⁿ"], eq_ans: 3,
+                        v_hint_en: "Number of nuclei is N.", v_hint_zh: "原子核的數量是 N。",
+                        e_hint_en: "Undecayed nuclei halve exactly like Activity.", e_hint_zh: "未衰變原子核的減半方式與活度完全相同。"
+                    },
+                    {   // Q5
+                        q_en: "A source has a constant activity A. How many nuclei decay in time t?", q_zh: "放射源的恆定活度為 A。在時間 t 內有多少原子核衰變？",
+                        var_opts: ["Given: A, N | Find: Decays", "Given: A, t | Find: Decays", "Given: N, t | Find: Decays", "Given: A, t_half | Find: Decays"], var_ans: 1,
+                        eq_opts: ["Decays = A / t", "Decays = t / A", "Decays = A × t", "Decays = A + t"], eq_ans: 2,
+                        v_hint_en: "Activity is decays per second. You have time t.", v_hint_zh: "活度是每秒的衰變數。你有時間 t。",
+                        e_hint_en: "Total decays = Rate of decay × time.", e_hint_zh: "總衰變數 = 衰變率 × 時間。"
+                    },
+                    {   // Q6
+                        q_en: "A Geiger counter measures count rate C_m. The background count is C_b. Find the actual count rate C of the source.", q_zh: "蓋革計數器測得的計數率為 C_m。背景計數為 C_b。求放射源的實際計數率 C。",
+                        var_opts: ["Given: C_m, C_b | Find: C", "Given: A, C_b | Find: C", "Given: N, C_m | Find: C", "Given: C_m, t | Find: C"], var_ans: 0,
+                        eq_opts: ["C = C_m + C_b", "C = C_m / C_b", "C = C_m - C_b", "C = C_b - C_m"], eq_ans: 2,
+                        v_hint_en: "You have measured count and background count.", v_hint_zh: "你有測量到的計數和背景計數。",
+                        e_hint_en: "Subtract the background noise from the measured value.", e_hint_zh: "從測量值中減去背景噪音。"
+                    },
+                    {   // Q7
+                        q_en: "In a reaction, the mass of reactants is m_r and products is m_p. Find the mass defect Δm.", q_zh: "在反應中，反應物的質量為 m_r，生成物的質量為 m_p。求質量虧損 Δm。",
+                        var_opts: ["Given: E, c | Find: Δm", "Given: m_r, m_p | Find: Δm", "Given: N_r, N_p | Find: Δm", "Given: A_r, A_p | Find: Δm"], var_ans: 1,
+                        eq_opts: ["Δm = m_p - m_r", "Δm = m_r / m_p", "Δm = ½(m_r + m_p)", "Δm = m_r - m_p"], eq_ans: 3,
+                        v_hint_en: "You have the masses before and after.", v_hint_zh: "你有反應前後的質量。",
+                        e_hint_en: "Mass defect is the 'missing' mass (Initial - Final).", e_hint_zh: "質量虧損是「消失」的質量（初始 - 最終）。"
+                    },
+                    {   // Q8
+                        q_en: "Calculate the energy released given the mass of reactants m_r and products m_p.", q_zh: "已知反應物質量 m_r 和生成物質量 m_p，計算釋放的能量。",
+                        var_opts: ["Given: m_r, m_p, c | Find: E", "Given: Δm, c | Find: E", "Given: P, t | Find: E", "Given: m_r, v | Find: E"], var_ans: 0,
+                        eq_opts: ["E = (m_p - m_r)c²", "E = (m_r - m_p)c²", "E = (m_r + m_p)c²", "E = (m_r - m_p)/c²"], eq_ans: 1,
+                        v_hint_en: "You don't have Δm directly, you must calculate it from m_r and m_p first.", v_hint_zh: "你沒有直接的 Δm，必須先從 m_r 和 m_p 計算。",
+                        e_hint_en: "Find the mass defect first, then multiply by c².", e_hint_zh: "先求出質量虧損，然後乘以 c²。"
+                    },
+                    {   // Q9
+                        q_en: "The initial mass of a radioactive isotope is m₀. What is the remaining mass m after n half-lives?", q_zh: "放射性同位素的初始質量為 m₀。經過 n 個半衰期後，剩餘質量 m 是多少？",
+                        var_opts: ["Given: m₀, t | Find: m", "Given: m₀, n | Find: m", "Given: A₀, n | Find: m", "Given: N₀, n | Find: m"], var_ans: 1,
+                        eq_opts: ["m = m₀/n", "m = m₀ - ½n", "m = m₀(½)ⁿ", "m = m₀(2)ⁿ"], eq_ans: 2,
+                        v_hint_en: "Radioactive mass (m) decays just like Activity and Nuclei count.", v_hint_zh: "放射性質量 (m) 的衰變方式與活度和原子核數量相同。",
+                        e_hint_en: "Mass drops by a factor of 1/2 repeatedly.", e_hint_zh: "質量會不斷減半 (1/2)。"
+                    },
+                    {   // Q10
+                        q_en: "Radiation deposits energy E into tissue of mass m. Find the absorbed dose D.", q_zh: "輻射將能量 E 沉積在質量為 m 的組織中。求吸收劑量 D。",
+                        var_opts: ["Given: E, Q | Find: D", "Given: E, c | Find: D", "Given: E, m | Find: D", "Given: P, m | Find: D"], var_ans: 2,
+                        eq_opts: ["D = E / m", "D = E × m", "D = m / E", "D = E / c²"], eq_ans: 0,
+                        v_hint_en: "Absorbed dose relates energy (E) and mass (m).", v_hint_zh: "吸收劑量與能量 (E) 和質量 (m) 有關。",
+                        e_hint_en: "Dose is Energy absorbed per unit mass.", e_hint_zh: "劑量是每單位質量吸收的能量。"
+                    }
+                ]
+            },
+            {
+                id: "boss", icon: "🐉", color: "bg-slate-800", border: "border-slate-400", hover: "hover:bg-slate-700", text: "text-slate-100",
+                title_en: "Final Boss: The Architect's Exam", title_zh: "最終魔王：建築師的考驗",
+                questions: [
+                    {   // Q1 (Heat + Power)
+                        q_en: "A heater of Power P is used to heat mass m of water. Temp rises by ΔT in time t. Find specific heat capacity c.", q_zh: "功率為 P 的加熱器用於加熱質量為 m 的水。在時間 t 內溫度升高了 ΔT。求比熱容量 c。",
+                        var_opts: ["Given: P, t, m, ΔT | Find: c", "Given: E, m, ΔT | Find: c", "Given: P, m, ΔT | Find: c", "Given: V, I, m, ΔT | Find: c"], var_ans: 0,
+                        eq_opts: ["c = mΔT / Pt", "c = Pt / (mΔT)", "c = P / (tmΔT)", "c = Pt m / ΔT"], eq_ans: 1,
+                        v_hint_en: "Identify the 4 knowns given in the text.", v_hint_zh: "找出文中給出的 4 個已知數。",
+                        e_hint_en: "Energy supplied = Energy gained. Pt = mcΔT. Isolate c.", e_hint_zh: "提供的能量 = 獲得的能量。Pt = mcΔT。將 c 獨立出來。"
+                    },
+                    {   // Q2 (Kinematics Rearrange)
+                        q_en: "A car accelerates from u to v over distance s. Find acceleration a.", q_zh: "汽車在距離 s 內從 u 加速到 v。求加速度 a。",
+                        var_opts: ["Given: u, v, t | Find: a", "Given: u, s, t | Find: a", "Given: u, v, s | Find: a", "Given: v, s, t | Find: a"], var_ans: 2,
+                        eq_opts: ["a = (v-u)/s", "a = (v² - u²) / 2s", "a = (v+u)/2s", "a = 2s / (v²-u²)"], eq_ans: 1,
+                        v_hint_en: "There is no time (t) mentioned.", v_hint_zh: "沒有提到時間 (t)。",
+                        e_hint_en: "Start with v² = u² + 2as. Subtract u², then divide by 2s.", e_hint_zh: "從 v² = u² + 2as 開始。減去 u²，然後除以 2s。"
+                    },
+                    {   // Q3 (Elec + Heat)
+                        q_en: "A kettle (Voltage V, Current I) takes time t to boil away mass m of liquid. Find latent heat l.", q_zh: "水壺（電壓 V，電流 I）需時 t 將質量為 m 的液體煮沸蒸發。求潛熱 l。",
+                        var_opts: ["Given: P, t, m | Find: l", "Given: V, I, t, m | Find: l", "Given: V, R, t, m | Find: l", "Given: V, I, m | Find: l"], var_ans: 1,
+                        eq_opts: ["l = VIm / t", "l = VIt / m", "l = VI / mt", "l = m / VIt"], eq_ans: 1,
+                        v_hint_en: "Electrical energy uses V, I, t. Melting/boiling uses m, l.", v_hint_zh: "電能使用 V, I, t。融化/沸騰使用 m, l。",
+                        e_hint_en: "Electrical Energy = Latent Heat. VIt = ml. Isolate l.", e_hint_zh: "電能 = 潛熱。VIt = ml。將 l 獨立出來。"
+                    },
+                    {   // Q4 (Force + Energy)
+                        q_en: "A block of mass m falls from height h. Just before hitting the ground, its speed is v. Find Work done against air friction W.", q_zh: "質量為 m 的木塊從高度 h 落下。在落地前一刻，其速率為 v。求克服空氣阻力所作的功 W。",
+                        var_opts: ["Given: m, h, v | Find: W", "Given: F, s, m | Find: W", "Given: m, a, h | Find: W", "Given: m, u, v | Find: W"], var_ans: 0,
+                        eq_opts: ["W = mgh + ½mv²", "W = ½mv² - mgh", "W = mgh - ½mv²", "W = mgh"], eq_ans: 2,
+                        v_hint_en: "You have mass, height, and final speed.", v_hint_zh: "你有質量、高度和最終速率。",
+                        e_hint_en: "Conservation of Energy: Initial PE = Final KE + Work against friction. W = mgh - ½mv².", e_hint_zh: "能量守恆：初始 PE = 最終 KE + 克服摩擦作功。W = mgh - ½mv²。"
+                    },
+                    {   // Q5 (Waves + Kinematics)
+                        q_en: "Sonar sends a pulse to the seabed. Speed of sound is v, time to hear echo is t. Find depth s.", q_zh: "聲納向海底發射脈衝。音速為 v，聽到回聲的時間為 t。求深度 s。",
+                        var_opts: ["Given: v, f | Find: s", "Given: v, t | Find: s", "Given: f, λ | Find: s", "Given: u, a, t | Find: s"], var_ans: 1,
+                        eq_opts: ["s = vt", "s = 2vt", "s = vt / 2", "s = v / 2t"], eq_ans: 2,
+                        v_hint_en: "You have wave speed and echo time.", v_hint_zh: "你有波速和回聲時間。",
+                        e_hint_en: "The sound travels down and back up (distance 2s). 2s = vt, so s = vt / 2.", e_hint_zh: "聲音向下傳播再返回（距離為 2s）。2s = vt，所以 s = vt / 2。"
+                    },
+                    {   // Q6 (Radioactivity + Energy)
+                        q_en: "A nuclear reactor consumes mass defect Δm to generate Power P over time t. Find the efficiency η (eta).", q_zh: "核反應堆消耗質量虧損 Δm，在時間 t 內產生功率 P。求效率 η (eta)。",
+                        var_opts: ["Given: P, t, Δm | Find: η", "Given: E, P, t | Find: η", "Given: P, t, m | Find: η", "Given: V, I, Δm | Find: η"], var_ans: 0,
+                        eq_opts: ["η = Pt / Δmc²", "η = Δmc² / Pt", "η = Pt × Δmc²", "η = P / (t Δmc²)"], eq_ans: 0,
+                        v_hint_en: "Identify the knowns: P, t, and Δm.", v_hint_zh: "找出已知數：P、t 和 Δm。",
+                        e_hint_en: "Efficiency = Useful Output Energy (Pt) / Total Input Energy (Δmc²).", e_hint_zh: "效率 = 有用輸出能量 (Pt) / 總輸入能量 (Δmc²)。"
+                    },
+                    {   // Q7 (Elec Power Rearrange)
+                        q_en: "A device operates at Voltage V and Resistance R for time t. Find the Energy E consumed.", q_zh: "一個設備在電壓 V 和電阻 R 下運行時間 t。求消耗的能量 E。",
+                        var_opts: ["Given: V, I, t | Find: E", "Given: I, R, t | Find: E", "Given: V, R, t | Find: E", "Given: P, V, R | Find: E"], var_ans: 2,
+                        eq_opts: ["E = V²R t", "E = (V²/R) t", "E = VR / t", "E = I²R t"], eq_ans: 1,
+                        v_hint_en: "Current (I) is NOT given.", v_hint_zh: "沒有給出電流 (I)。",
+                        e_hint_en: "Power P = V²/R. Since Energy E = Pt, substitute P.", e_hint_zh: "功率 P = V²/R。由於能量 E = Pt，代入 P。"
+                    },
+                    {   // Q8 (Transformer + Power)
+                        q_en: "An ideal transformer has primary V_p, secondary V_s, and primary current I_p. Find secondary current I_s.", q_zh: "理想變壓器有初級 V_p、次級 V_s 和初級電流 I_p。求次級電流 I_s。",
+                        var_opts: ["Given: V_p, N_p, N_s | Find: I_s", "Given: V_p, I_p, V_s | Find: I_s", "Given: N_p, N_s, I_p | Find: I_s", "Given: P, V_s, I_p | Find: I_s"], var_ans: 1,
+                        eq_opts: ["I_s = V_p I_p / V_s", "I_s = V_s / V_p I_p", "I_s = V_p / (V_s I_p)", "I_s = V_s I_p / V_p"], eq_ans: 0,
+                        v_hint_en: "You have voltages and primary current.", v_hint_zh: "你有電壓和初級電流。",
+                        e_hint_en: "'Ideal' means Power In = Power Out. V_p I_p = V_s I_s. Isolate I_s.", e_hint_zh: "「理想」代表輸入功率 = 輸出功率。V_p I_p = V_s I_s。將 I_s 獨立出來。"
+                    },
+                    {   // Q9 (Wave Grating Rearrange)
+                        q_en: "In a diffraction grating of spacing d, order n is observed at angle θ. Find the wavelength λ.", q_zh: "在間距為 d 的衍射光柵中，在角度 θ 觀察到第 n 級。求波長 λ。",
+                        var_opts: ["Given: d, λ, θ | Find: n", "Given: d, n, θ | Find: λ", "Given: a, D, Δy | Find: λ", "Given: f, v, n | Find: λ"], var_ans: 1,
+                        eq_opts: ["λ = d / n sinθ", "λ = n sinθ / d", "λ = d sinθ / n", "λ = dn / sinθ"], eq_ans: 2,
+                        v_hint_en: "You are looking for wavelength λ.", v_hint_zh: "你要求的是波長 λ。",
+                        e_hint_en: "Grating formula: d sinθ = nλ. Divide both sides by n.", e_hint_zh: "光柵公式：d sinθ = nλ。兩邊同時除以 n。"
+                    },
+                    {   // Q10 (Force impact)
+                        q_en: "A mass m changes velocity from u to v in time t. Find the average impact Force F.", q_zh: "質量為 m 的物體在時間 t 內速度從 u 變為 v。求平均撞擊力 F。",
+                        var_opts: ["Given: m, a, s | Find: F", "Given: m, u, v | Find: F", "Given: m, v, t | Find: F", "Given: m, u, v, t | Find: F"], var_ans: 3,
+                        eq_opts: ["F = m(v-u) / t", "F = m(v+u) / t", "F = mt / (v-u)", "F = ½m(v²-u²)"], eq_ans: 0,
+                        v_hint_en: "You need 4 given variables to find the force of impact.", v_hint_zh: "你需要 4 個已知變數來求撞擊力。",
+                        e_hint_en: "Force is rate of change of momentum: F = (mv - mu) / t.", e_hint_zh: "力是動量的改變率：F = (mv - mu) / t。"
+                    }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeCategoryIndex = -1;
+        let currentQuestionIndex = -1;
+        let score = 0;
+        let currentStep = 1; // 1: Variable Mining, 2: Equation Selection
+        let isStepAnswered = false;
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const categoryScreen = document.getElementById('category-screen');
+        const gameArea = document.getElementById('game-area');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const targetProblem = document.getElementById('target-problem');
+        const varOptionsContainer = document.getElementById('var-options-container');
+        const eqOptionsContainer = document.getElementById('eq-options-container');
+        const step1Section = document.getElementById('step-1-section');
+        const step2Section = document.getElementById('step-2-section');
+        const confirmedClues = document.getElementById('confirmed-clues');
+        const confirmedTarget = document.getElementById('confirmed-target');
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const timerDisplay = document.getElementById('timer-display');
+        const roundTimeDisplay = document.getElementById('round-time');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            return (elapsed / 1000).toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility
+            if (activeCategoryIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            // Subtitle
+            if (activeCategoryIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = t.subtitle;
+            } else if (currentQuestionIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+            } else {
+                let catTitle = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+                let caseTitle = currentLang === 'en' ? `Case ${currentQuestionIndex + 1}` : `案件 ${currentQuestionIndex + 1}`;
+                document.getElementById('ui-subtitle').textContent = `${catTitle} - ${caseTitle}`;
+            }
+            
+            // Screens text
+            document.getElementById('ui-select-prompt').textContent = t.selectPrompt;
+            document.getElementById('ui-step1-inst').textContent = t.step1Inst;
+            document.getElementById('ui-step2-inst').textContent = t.step2Inst;
+            document.getElementById('ui-lbl-given').textContent = t.lblGiven;
+            document.getElementById('ui-lbl-find').textContent = t.lblFind;
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-menu').textContent = t.btnMenu;
+
+            if (!categoryScreen.classList.contains('hidden')) renderCategories();
+
+            if (!gameArea.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+
+                const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+                targetProblem.textContent = currentLang === 'en' ? q.q_en : q.q_zh;
+
+                // Update Next Button
+                if (currentStep === 2 && isStepAnswered && currentQuestionIndex + 1 === totalQ) {
+                    nextBtn.textContent = t.btnFinish;
+                } else {
+                    nextBtn.textContent = t.btnNext;
+                }
+            }
+
+            if (!resultScreen.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                let scoreText = t.roundScore.replace('{score}', score).replace('{total}', totalQ);
+                document.getElementById('round-score').innerHTML = scoreText;
+                
+                if (roundTimeDisplay.dataset.time) {
+                    roundTimeDisplay.textContent = t.timeTaken.replace('{time}', roundTimeDisplay.dataset.time);
+                }
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-buttons-container');
+            container.innerHTML = '';
+            
+            gameData.forEach((cat, index) => {
+                const title = currentLang === 'en' ? cat.title_en : cat.title_zh;
+                const textColor = cat.id === 'boss' ? 'text-white' : cat.text;
+                const borderHover = `${cat.border} ${cat.hover}`;
+
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${borderHover} transition-all transform hover:-translate-y-1 text-left ${cat.id === 'boss' ? cat.color : 'bg-white'}`;
+                btn.onclick = () => startCategory(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${cat.icon}</span>
+                    <span class="text-xl font-bold ${textColor}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function startCategory(index) {
+            activeCategoryIndex = index;
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            const cat = gameData[index];
+            headerBg.className = `${cat.color} text-white p-4 sm:p-6 text-center relative transition-colors duration-500`;
+            
+            categoryScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            currentStep = 1;
+            isStepAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            step2Section.classList.add('hidden');
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            
+            // Render Variable Options (Step 1)
+            varOptionsContainer.innerHTML = '';
+            q.var_opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option bg-white text-violet-700 border-2 border-violet-200 font-bold py-3 sm:py-4 px-2 rounded-xl text-sm sm:text-base shadow-sm hover:bg-violet-50";
+                
+                // Format nicely
+                let parts = optText.split('|');
+                btn.innerHTML = `<span class="text-violet-500">${parts[0]}</span><br><span class="text-rose-600">${parts[1]}</span>`;
+                
+                btn.onclick = () => checkVariableAnswer(index, btn);
+                varOptionsContainer.appendChild(btn);
+            });
+
+            // Render Equation Options (Step 2 - Hidden until Step 1 complete)
+            eqOptionsContainer.innerHTML = '';
+            q.eq_opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option bg-white text-violet-700 border-2 border-violet-200 font-bold py-4 sm:py-5 px-2 rounded-xl text-lg sm:text-xl shadow-sm hover:bg-violet-50 font-serif";
+                btn.textContent = optText;
+                btn.onclick = () => checkEquationAnswer(index, btn);
+                eqOptionsContainer.appendChild(btn);
+            });
+            
+            updateUI();
+
+            // Pop animation
+            targetProblem.classList.remove('pop');
+            void targetProblem.offsetWidth; 
+            targetProblem.classList.add('pop');
+        }
+
+        function checkVariableAnswer(selectedIndex, btnElement) {
+            if (currentStep !== 1 || isStepAnswered) return;
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+
+            if (selectedIndex === q.var_ans) {
+                // Step 1 Correct
+                isStepAnswered = true; 
+                
+                btnElement.classList.remove('bg-white', 'border-violet-200', 'text-violet-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                // update internal HTML colors to white so they don't look weird
+                btnElement.innerHTML = btnElement.innerHTML.replace('text-violet-500', 'text-green-100').replace('text-rose-600', 'text-white');
+                
+                // Extract Given and Find for the UI display
+                let rawText = q.var_opts[selectedIndex];
+                let givenStr = rawText.split('|')[0].replace('Given:', '').trim();
+                let findStr = rawText.split('|')[1].replace('Find:', '').trim();
+                confirmedClues.textContent = givenStr;
+                confirmedTarget.textContent = findStr;
+
+                showFeedback(t.msgCorrect1, "bg-green-100 text-green-700 border-2 border-green-300");
+
+                // Transition to Step 2
+                setTimeout(() => {
+                    currentStep = 2;
+                    isStepAnswered = false; // Reset flag for step 2
+                    feedbackBox.classList.add('hidden'); // hide step 1 success msg
+                    
+                    // Disable all step 1 buttons
+                    Array.from(varOptionsContainer.children).forEach(b => {
+                        b.classList.remove('hover:bg-violet-50', 'active:scale-95');
+                        b.style.cursor = 'default';
+                        b.onclick = null;
+                    });
+
+                    step2Section.classList.remove('hidden');
+                    // Scroll down a bit on mobile
+                    step2Section.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 1000);
+
+            } else {
+                // Step 1 Incorrect
+                btnElement.classList.add('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                btnElement.classList.remove('bg-white', 'border-violet-200', 'text-violet-700');
+                
+                setTimeout(() => {
+                    btnElement.classList.remove('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                    btnElement.classList.add('bg-white', 'border-violet-200', 'text-violet-700');
+                }, 800);
+
+                let hint = currentLang === 'en' ? q.v_hint_en : q.v_hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function checkEquationAnswer(selectedIndex, btnElement) {
+            if (currentStep !== 2 || isStepAnswered) return;
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+
+            if (selectedIndex === q.eq_ans) {
+                // Step 2 Correct
+                isStepAnswered = true;
+                score++;
+                
+                btnElement.classList.remove('bg-white', 'border-violet-200', 'text-violet-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                
+                showFeedback(t.msgCorrect2, "bg-green-100 text-green-700 border-2 border-green-300");
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                
+                nextBtn.classList.remove('hidden');
+                nextBtn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                
+                // Stop timer if it's the last question
+                if (currentQuestionIndex + 1 === totalQ) {
+                    let finalTime = stopTimer();
+                    roundTimeDisplay.dataset.time = finalTime;
+                }
+                
+                updateUI(); 
+
+            } else {
+                // Step 2 Incorrect
+                btnElement.classList.add('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                btnElement.classList.remove('bg-white', 'border-violet-200', 'text-violet-700');
+                
+                setTimeout(() => {
+                    btnElement.classList.remove('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                    btnElement.classList.add('bg-white', 'border-violet-200', 'text-violet-700');
+                }, 800);
+
+                let hint = currentLang === 'en' ? q.e_hint_en : q.e_hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-4 p-4 rounded-xl text-sm sm:text-base pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+            currentQuestionIndex++;
+            if (currentQuestionIndex < totalQ) {
+                loadQuestion();
+            } else {
+                endCategory();
+            }
+        }
+
+        function endCategory() {
+            gameArea.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            clearInterval(timerInterval);
+            activeCategoryIndex = -1;
+            currentQuestionIndex = -1;
+            headerBg.className = `bg-violet-600 text-white p-4 sm:p-6 text-center relative transition-colors duration-500 shrink-0`;
+            resultScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            categoryScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Initialize UI Instantly 
+        updateUI();
+
+    </script>
+</body>
+</html>

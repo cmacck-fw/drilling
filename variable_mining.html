@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: The Detective</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .clue-card { transition: all 0.2s ease-in-out; }
+        .clue-card:active { transform: scale(0.95); }
+        .selected-clue { background-color: #fef3c7; border-color: #d97706; color: #b45309; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-amber-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-amber-700 border-2 border-amber-300 hover:bg-amber-100 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-amber-700 border-2 border-amber-300 hover:bg-amber-100 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-amber-100 mt-12 sm:mt-0">
+        
+        <!-- Header -->
+        <div class="bg-amber-600 text-white p-6 text-center relative transition-colors duration-500" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">🕵️ The Detective</h1>
+            <p class="text-amber-100 text-lg font-bold" id="ui-subtitle">Skill 4: Variable Mining</p>
+        </div>
+
+        <!-- CATEGORY SCREEN -->
+        <div id="category-screen" class="p-6 pop">
+            <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-prompt">Select a Book to Investigate:</h2>
+            <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-2" id="category-buttons-container">
+                <!-- Buttons injected via JS -->
+            </div>
+        </div>
+
+        <!-- CASE SELECTION SCREEN -->
+        <div id="case-screen" class="p-6 pop hidden">
+            <button onclick="goHome()" class="mb-4 text-amber-600 hover:text-amber-800 font-bold flex items-center gap-2 transition">
+                ⬅️ <span id="ui-back-books">Back to Books</span>
+            </button>
+            <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-case">Select a Case:</h2>
+            <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-2" id="case-buttons-container">
+                <!-- Buttons injected via JS -->
+            </div>
+        </div>
+
+        <!-- GAME AREA SCREEN -->
+        <div class="p-6 text-center pop hidden" id="game-area">
+            
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-gray-500 font-bold" id="question-counter">Case 1 / 10</span>
+                <div class="flex gap-2">
+                    <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                        ⏱️ 0.0s
+                    </div>
+                    <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                        Score: 0 ⭐
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-gray-600 mb-2 font-bold" id="ui-instruction">Read the case. Select the <span class="text-amber-600 underline">3 correct variables</span>:</p>
+            
+            <!-- The Word Problem -->
+            <div class="text-xl sm:text-2xl font-bold text-gray-800 mb-6 py-6 px-4 bg-gray-50 rounded-xl border-2 border-gray-200 shadow-inner" id="target-problem">
+                A ball is dropped from a height of 20 m.
+            </div>
+
+            <!-- Selection Tracker -->
+            <div class="mb-4 text-sm font-bold text-gray-500" id="selection-tracker">
+                Selected: <span id="select-count" class="text-amber-600 text-lg">0</span> / 3
+            </div>
+
+            <!-- Clues Grid -->
+            <div class="grid grid-cols-2 gap-3 mb-6" id="clues-container">
+                <!-- Clue Buttons injected via JS -->
+            </div>
+
+            <!-- Action Buttons -->
+            <button id="investigate-btn" onclick="checkAnswer()" disabled
+                class="w-full bg-gray-300 text-gray-500 font-bold py-4 rounded-xl text-xl shadow transform transition">
+                Investigate! 🔍
+            </button>
+
+            <button id="next-btn" onclick="returnToCases()" 
+                class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                Return to Cases ↩️
+            </button>
+
+            <!-- Feedback Message -->
+            <div id="feedback-box" class="mt-6 p-4 rounded-xl hidden text-lg font-bold text-left">
+                <!-- Feedback text goes here -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Bilingual Dictionary
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "🕵️ The Detective",
+                subtitle: "Skill 4: Variable Mining",
+                selectPrompt: "Select a Book to Investigate:",
+                selectCase: "Select a Case:",
+                backBooks: "Back to Books",
+                questionPrefix: "Case",
+                scorePrefix: "Score:",
+                instruction: "Read the case. Select the <span class='text-amber-600 underline'>3 correct variables</span>:",
+                btnInvestigate: "Investigate! 🔍",
+                btnReturnCases: "Return to Cases ↩️",
+                btnHome: "Home",
+                msgCorrect: "Case Solved! 🕵️‍♂️🎉",
+                msgIncorrect: "Oops! The evidence doesn't match.",
+                solPrefix: "💡 <b>Detective's Note:</b><br>"
+            },
+            zh: {
+                langBtn: "English",
+                title: "🕵️ 物理神探",
+                subtitle: "技能 4：提取隱藏變量",
+                selectPrompt: "請選擇一冊進行調查：",
+                selectCase: "選擇一個案件：",
+                backBooks: "返回選擇冊數",
+                questionPrefix: "案件",
+                scorePrefix: "分數:",
+                instruction: "閱讀案件。選出 <span class='text-amber-600 underline'>3 個正確的物理變量</span>：",
+                btnInvestigate: "調查！ 🔍",
+                btnReturnCases: "返回案件列表 ↩️",
+                btnHome: "主目錄",
+                msgCorrect: "破案成功！🕵️‍♂️🎉",
+                msgIncorrect: "哎呀！證據不吻合。",
+                solPrefix: "💡 <b>神探筆記：</b><br>"
+            }
+        };
+
+        // Book-Based Case Data (10 cases per book)
+        const gameData = [
+            {
+                id: "book1", icon: "🔥", color: "bg-red-600", border: "border-red-200", hover: "hover:bg-red-50", text: "text-red-700",
+                title_en: "Book 1: Heat & Gases", title_zh: "第一冊：熱和氣體",
+                questions: [
+                    {
+                        q_en: "2 kg of boiling water cools down to room temperature (25°C).",
+                        q_zh: "2 kg 的沸水冷卻至室溫 (25°C)。",
+                        hint_en: "Boiling water is at 100°C. Room temp is 25°C. So ΔT is 75°C.",
+                        hint_zh: "沸水是 100°C。室溫是 25°C。所以 ΔT 是 75°C。",
+                        clues: [
+                            { text: "m = 2", correct: true }, { text: "T_initial = 100", correct: true }, { text: "T_final = 25", correct: true },
+                            { text: "m = 25", correct: false }, { text: "T_initial = 0", correct: false }, { text: "ΔT = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 50g ice cube at 0°C melts completely into water.",
+                        q_zh: "一塊 50g 的 0°C 冰塊完全融化成水。",
+                        hint_en: "Mass must be in kg (50g = 0.05kg). Melting happens at a constant 0°C.",
+                        hint_zh: "質量必須使用 kg (50g = 0.05kg)。融化過程保持在恆定的 0°C。",
+                        clues: [
+                            { text: "m = 0.05", correct: true }, { text: "T = 0", correct: true }, { text: "Solid ➔ Liquid", correct: true },
+                            { text: "m = 50", correct: false }, { text: "ΔT > 0", correct: false }, { text: "Liquid ➔ Gas", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A heater rated at 2kW is turned on for 5 minutes.",
+                        q_zh: "一部標示為 2kW 的暖爐開啟了 5 分鐘。",
+                        hint_en: "Power must be in W (2000W). Time must be in seconds (5 × 60 = 300s).",
+                        hint_zh: "功率必須使用 W (2000W)。時間必須使用秒 (5 × 60 = 300s)。",
+                        clues: [
+                            { text: "P = 2000", correct: true }, { text: "t = 300", correct: true }, { text: "Energy rises", correct: true },
+                            { text: "P = 2", correct: false }, { text: "t = 5", correct: false }, { text: "Temp drops", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Gas in a rigid, sealed container is heated.",
+                        q_zh: "密封且堅硬容器內的氣體被加熱。",
+                        hint_en: "'Rigid' means Volume is constant. Heating increases Temperature and Pressure.",
+                        hint_zh: "「堅硬」代表體積恆定。加熱會增加溫度和壓強。",
+                        clues: [
+                            { text: "Vol = constant", correct: true }, { text: "Temp rises", correct: true }, { text: "Press. rises", correct: true },
+                            { text: "Press. = constant", correct: false }, { text: "Vol rises", correct: false }, { text: "Mass changes", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Water boils away completely into steam.",
+                        q_zh: "水完全沸騰並變成水蒸氣。",
+                        hint_en: "Boiling happens at 100°C without changing temperature (ΔT = 0).",
+                        hint_zh: "沸騰發生在 100°C，且溫度不變 (ΔT = 0)。",
+                        clues: [
+                            { text: "T = 100", correct: true }, { text: "ΔT = 0", correct: true }, { text: "Liquid ➔ Gas", correct: true },
+                            { text: "T = 0", correct: false }, { text: "ΔT > 0", correct: false }, { text: "Gas ➔ Liquid", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 2kg block of ice at 0°C is heated but remains at 0°C.",
+                        q_zh: "一塊 2kg、0°C 的冰塊被加熱，但溫度維持在 0°C。",
+                        hint_en: "Melting happens at a constant temperature. Energy breaks bonds, so ΔT is 0.",
+                        hint_zh: "融化發生在恆定溫度。能量用作打破分子鍵，因此 ΔT 為 0。",
+                        clues: [
+                            { text: "m = 2", correct: true }, { text: "ΔT = 0", correct: true }, { text: "Solid ➔ Liquid", correct: true },
+                            { text: "ΔT > 0", correct: false }, { text: "Liquid ➔ Gas", correct: false }, { text: "Temp rises", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Gas in a sealed syringe is compressed slowly at a constant temperature.",
+                        q_zh: "密封注射器內的氣體在恆定溫度下被緩慢壓縮。",
+                        hint_en: "Boyle's Law! Volume decreases, so Pressure increases. Temperature is constant.",
+                        hint_zh: "玻意耳定律！體積減小，因此壓強增加。溫度恆定。",
+                        clues: [
+                            { text: "Vol drops", correct: true }, { text: "Press. rises", correct: true }, { text: "Temp = constant", correct: true },
+                            { text: "Vol rises", correct: false }, { text: "Press. drops", correct: false }, { text: "Temp drops", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "1 kg of water at 100°C turns into steam at 100°C using a 1kW heater for 40 minutes.",
+                        q_zh: "使用 1kW 的加熱器 40 分鐘，將 1 kg、100°C 的水變成 100°C 的水蒸氣。",
+                        hint_en: "Power P = 1000W. Time t = 40 × 60 = 2400s. State changes from liquid to gas.",
+                        hint_zh: "功率 P = 1000W。時間 t = 40 × 60 = 2400s。物態從液體變成氣體。",
+                        clues: [
+                            { text: "P = 1000", correct: true }, { text: "t = 2400", correct: true }, { text: "Liquid ➔ Gas", correct: true },
+                            { text: "P = 1", correct: false }, { text: "t = 40", correct: false }, { text: "Solid ➔ Liquid", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Two objects of different masses reach thermal equilibrium.",
+                        q_zh: "兩個質量不同的物體達到熱平衡。",
+                        hint_en: "Thermal equilibrium means their final temperatures are equal, and net heat transfer is zero.",
+                        hint_zh: "熱平衡代表它們的最終溫度相等，且淨熱傳遞為零。",
+                        clues: [
+                            { text: "T_final equal", correct: true }, { text: "Net heat flow = 0", correct: true }, { text: "Same hotness", correct: true },
+                            { text: "Same mass", correct: false }, { text: "T_initial equal", correct: false }, { text: "Same Energy", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A fixed mass of gas at constant pressure expands when heated.",
+                        q_zh: "固定質量的氣體在恆定壓強下加熱膨脹。",
+                        hint_en: "Charles' Law! Pressure is constant, Volume increases (expands), Temperature increases.",
+                        hint_zh: "查理定律！壓強恆定，體積增加（膨脹），溫度增加。",
+                        clues: [
+                            { text: "Press. = constant", correct: true }, { text: "Vol rises", correct: true }, { text: "Temp rises", correct: true },
+                            { text: "Press. rises", correct: false }, { text: "Vol = constant", correct: false }, { text: "Temp drops", correct: false }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "book2", icon: "🚀", color: "bg-blue-600", border: "border-blue-200", hover: "hover:bg-blue-50", text: "text-blue-700",
+                title_en: "Book 2: Force & Motion", title_zh: "第二冊：力和運動",
+                questions: [
+                    {
+                        q_en: "A ball is dropped from a balcony 20 m high.",
+                        q_zh: "一個球從 20 m 高的露台被釋放 (dropped)。",
+                        hint_en: "When something is 'dropped', its starting speed (u) is 0, and gravity (a) pulls it down!",
+                        hint_zh: "當物體被「釋放」時，初速 (u) 為 0，並且受到重力 (a) 向下拉！",
+                        clues: [
+                            { text: "u = 0", correct: true }, { text: "a = 9.81", correct: true }, { text: "s = 20", correct: true },
+                            { text: "v = 0", correct: false }, { text: "t = 20", correct: false }, { text: "a = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A train moving at 30 m/s brakes and comes to a complete stop.",
+                        q_zh: "一列以 30 m/s 行駛的火車煞車，並完全停下。",
+                        hint_en: "It was moving initially (u = 30) and 'comes to a stop' (v = 0). Braking means negative acceleration (a < 0).",
+                        hint_zh: "它最初正在移動 (u = 30)，並「停下」 (v = 0)。煞車代表負加速度 (a < 0)。",
+                        clues: [
+                            { text: "u = 30", correct: true }, { text: "v = 0", correct: true }, { text: "a < 0", correct: true },
+                            { text: "u = 0", correct: false }, { text: "v = 30", correct: false }, { text: "a > 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 5 kg box is pushed across a smooth horizontal floor.",
+                        q_zh: "一個 5 kg 的盒子被推過光滑的水平地面。",
+                        hint_en: "'Smooth' is the hidden word! It means there is no friction (f = 0).",
+                        hint_zh: "「光滑」是隱藏詞！這代表沒有摩擦力 (f = 0)。",
+                        clues: [
+                            { text: "m = 5", correct: true }, { text: "friction = 0", correct: true }, { text: "Accel > 0", correct: true },
+                            { text: "Weight = 5", correct: false }, { text: "friction > 0", correct: false }, { text: "v = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A skater glides at a constant velocity of 4 m/s for 10 m.",
+                        q_zh: "滑冰者以 4 m/s 的恆定速度滑行 10 m。",
+                        hint_en: "'Constant velocity' is a huge clue: it means acceleration (a) is 0!",
+                        hint_zh: "「恆定速度」是一個巨大線索：它代表加速度 (a) 為 0！",
+                        clues: [
+                            { text: "v = 4", correct: true }, { text: "s = 10", correct: true }, { text: "a = 0", correct: true },
+                            { text: "u = 0", correct: false }, { text: "t = 10", correct: false }, { text: "a = 4", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A stone is thrown vertically upwards and reaches its maximum height.",
+                        q_zh: "一塊石頭垂直向上拋，並達到最高點。",
+                        hint_en: "At the 'maximum height', it stops for a moment (v = 0). Gravity acts against the throw (a = -9.81).",
+                        hint_zh: "在「最高點」時，它會停頓一刻 (v = 0)。重力與拋擲方向相反 (a = -9.81)。",
+                        clues: [
+                            { text: "v = 0", correct: true }, { text: "a = -9.81", correct: true }, { text: "s > 0", correct: true },
+                            { text: "u = 0", correct: false }, { text: "s = 0", correct: false }, { text: "a = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 10kg object falls freely under gravity in a vacuum.",
+                        q_zh: "一個 10kg 的物體在真空中在重力下自由下落。",
+                        hint_en: "'Free fall in vacuum' means no air resistance, acceleration is exactly 9.81.",
+                        hint_zh: "「在真空中自由下落」代表沒有空氣阻力，加速度剛好是 9.81。",
+                        clues: [
+                            { text: "m = 10", correct: true }, { text: "a = 9.81", correct: true }, { text: "Air resist. = 0", correct: true },
+                            { text: "a = 0", correct: false }, { text: "Air resist. > 0", correct: false }, { text: "v = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A bullet is fired horizontally at 400 m/s from a cliff.",
+                        q_zh: "一顆子彈以 400 m/s 的速率從懸崖水平射出。",
+                        hint_en: "Initial horizontal speed is 400. Horizontal acceleration is 0 (ignoring air). Vertical accel is gravity.",
+                        hint_zh: "初始水平速率是 400。水平加速度為 0（忽略空氣阻力）。垂直加速度是重力。",
+                        clues: [
+                            { text: "u_x = 400", correct: true }, { text: "a_x = 0", correct: true }, { text: "a_y = 9.81", correct: true },
+                            { text: "u_x = 0", correct: false }, { text: "a_x = 400", correct: false }, { text: "a_y = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 2000kg car accelerates from 10 m/s to 30 m/s in 4 s.",
+                        q_zh: "一輛 2000kg 的汽車在 4 秒內從 10 m/s 加速至 30 m/s。",
+                        hint_en: "Initial speed 10, final speed 30, time is 4. Mass is 2000.",
+                        hint_zh: "初速 10，最終速率 30，時間為 4。質量是 2000。",
+                        clues: [
+                            { text: "u = 10", correct: true }, { text: "v = 30", correct: true }, { text: "t = 4", correct: true },
+                            { text: "u = 0", correct: false }, { text: "v = 40", correct: false }, { text: "a = 4", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Two ice skaters initially at rest push off each other.",
+                        q_zh: "兩名最初靜止的溜冰者互相推開。",
+                        hint_en: "Conservation of momentum. Initial momentum is 0. They move in opposite directions.",
+                        hint_zh: "動量守恆。初始動量為 0。他們向相反方向移動。",
+                        clues: [
+                            { text: "u_total = 0", correct: true }, { text: "Opp. direction", correct: true }, { text: "P conserved", correct: true },
+                            { text: "u_total > 0", correct: false }, { text: "Same direction", correct: false }, { text: "KE conserved", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A pendulum swings and reaches its lowest point.",
+                        q_zh: "鐘擺擺動並到達其最低點。",
+                        hint_en: "At the lowest point, PE is minimum, KE is maximum, speed is maximum.",
+                        hint_zh: "在最低點時，勢能 (PE) 最小，動能 (KE) 最大，速率最大。",
+                        clues: [
+                            { text: "PE minimum", correct: true }, { text: "KE maximum", correct: true }, { text: "Speed max.", correct: true },
+                            { text: "PE maximum", correct: false }, { text: "KE minimum", correct: false }, { text: "v = 0", correct: false }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "book3", icon: "🌊", color: "bg-teal-600", border: "border-teal-200", hover: "hover:bg-teal-50", text: "text-teal-700",
+                title_en: "Book 3: Wave Motion", title_zh: "第三冊：波動",
+                questions: [
+                    {
+                        q_en: "A light ray travels from glass into air and bends.",
+                        q_zh: "光線從玻璃進入空氣並發生折射。",
+                        hint_en: "Air is less dense, so speed and wavelength increase. Frequency never changes!",
+                        hint_zh: "空氣密度較低，所以速率和波長增加。頻率永遠不變！",
+                        clues: [
+                            { text: "Speed rises", correct: true }, { text: "Wave. rises", correct: true }, { text: "Freq = constant", correct: true },
+                            { text: "Speed drops", correct: false }, { text: "Freq changes", correct: false }, { text: "No Refraction", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "An echo is heard 2 seconds after shouting at a cliff.",
+                        q_zh: "對著懸崖大喊，2 秒後聽到回聲。",
+                        hint_en: "Total time is 2s, so the time to reach the cliff is 1s. Sound speed is ~340 m/s.",
+                        hint_zh: "總時間是 2 秒，所以到達懸崖的時間是 1 秒。音速約為 340 m/s。",
+                        clues: [
+                            { text: "Total t = 2", correct: true }, { text: "t to cliff = 1", correct: true }, { text: "v ≈ 340", correct: true },
+                            { text: "Total t = 1", correct: false }, { text: "t to cliff = 2", correct: false }, { text: "v = 3x10⁸", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Total internal reflection occurs at a glass-air boundary.",
+                        q_zh: "在玻璃與空氣的邊界發生全內反射。",
+                        hint_en: "Angle of incidence must be greater than critical angle (i > c). No refraction occurs.",
+                        hint_zh: "入射角必須大於臨界角 (i > c)。不會發生折射。",
+                        clues: [
+                            { text: "Angle i > c", correct: true }, { text: "n_glass > n_air", correct: true }, { text: "Refraction = 0", correct: true },
+                            { text: "Angle i < c", correct: false }, { text: "n_glass < n_air", correct: false }, { text: "Reflection = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A convex lens forms a real, inverted, and same-size image.",
+                        q_zh: "凸透鏡形成一個實像、倒立且大小相同的影像。",
+                        hint_en: "For a same-size real image, the object must be exactly at 2f.",
+                        hint_zh: "要形成大小相同的實像，物體必須剛好位於 2f 處。",
+                        clues: [
+                            { text: "u = 2f", correct: true }, { text: "v = 2f", correct: true }, { text: "Mag = 1", correct: true },
+                            { text: "u = f", correct: false }, { text: "v = infinity", correct: false }, { text: "Virtual image", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Microwaves travel through a vacuum.",
+                        q_zh: "微波在真空中傳播。",
+                        hint_en: "Microwaves are electromagnetic waves, so they travel at the speed of light (3x10⁸) in a vacuum.",
+                        hint_zh: "微波是電磁波，因此在真空中以光速 (3x10⁸) 傳播。",
+                        clues: [
+                            { text: "v = 3x10⁸", correct: true }, { text: "Electromagnetic", correct: true }, { text: "Vacuum = Yes", correct: true },
+                            { text: "v = 340", correct: false }, { text: "Mechanical", correct: false }, { text: "Vacuum = No", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "The distance between 3 consecutive crests of a water wave is 10 cm.",
+                        q_zh: "水波連續 3 個波峰之間的距離是 10 cm。",
+                        hint_en: "3 crests mean 2 full waves (wavelengths). 2λ = 10cm, so λ = 5cm = 0.05m.",
+                        hint_zh: "3 個波峰代表 2 個全波（波長）。2λ = 10cm，因此 λ = 5cm = 0.05m。",
+                        clues: [
+                            { text: "2 waves", correct: true }, { text: "λ = 0.05", correct: true }, { text: "Transverse", correct: true },
+                            { text: "3 waves", correct: false }, { text: "λ = 10", correct: false }, { text: "Longitudinal", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Light passes from air into water with an angle of incidence of 30°.",
+                        q_zh: "光線從空氣進入水中，入射角為 30°。",
+                        hint_en: "Water is optically denser, so it bends towards the normal. Angle of refraction < 30°.",
+                        hint_zh: "水的光學密度較高，因此會向法線偏折。折射角 < 30°。",
+                        clues: [
+                            { text: "n_water > n_air", correct: true }, { text: "Angle r < 30°", correct: true }, { text: "Speed drops", correct: true },
+                            { text: "n_water < n_air", correct: false }, { text: "Angle r > 30°", correct: false }, { text: "Speed rises", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A tuning fork vibrates at 256 Hz in air (sound speed 340 m/s).",
+                        q_zh: "音叉在空氣中以 256 Hz 振動（音速 340 m/s）。",
+                        hint_en: "Sound is a longitudinal wave. Frequency = 256, speed = 340.",
+                        hint_zh: "聲音是縱波。頻率 = 256，速率 = 340。",
+                        clues: [
+                            { text: "f = 256", correct: true }, { text: "v = 340", correct: true }, { text: "Longitudinal", correct: true },
+                            { text: "T = 256", correct: false }, { text: "Transverse", correct: false }, { text: "v = 3x10⁸", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "An object is placed 10 cm from a concave lens.",
+                        q_zh: "將物體放置在距離凹透鏡 10 cm 處。",
+                        hint_en: "Concave lenses always produce virtual, erect, and diminished images.",
+                        hint_zh: "凹透鏡總是產生虛擬、正立且縮小的影像。",
+                        clues: [
+                            { text: "Virtual image", correct: true }, { text: "Diminished", correct: true }, { text: "Erect", correct: true },
+                            { text: "Real image", correct: false }, { text: "Magnified", correct: false }, { text: "Inverted", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Young's double-slit experiment uses monochromatic red light.",
+                        q_zh: "楊氏雙縫實驗使用單色紅光。",
+                        hint_en: "Monochromatic means one single frequency/wavelength. Interference creates fringes.",
+                        hint_zh: "單色代表單一頻率/波長。干涉會產生條紋。",
+                        clues: [
+                            { text: "Single freq.", correct: true }, { text: "Interference", correct: true }, { text: "Red light", correct: true },
+                            { text: "Mixed freq.", correct: false }, { text: "Refraction", correct: false }, { text: "White light", correct: false }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "book4", icon: "⚡", color: "bg-purple-600", border: "border-purple-200", hover: "hover:bg-purple-50", text: "text-purple-700",
+                title_en: "Book 4: Electricity", title_zh: "第四冊：電和磁",
+                questions: [
+                    {
+                        q_en: "A 12V battery is connected to a 4Ω resistor.",
+                        q_zh: "一個 12V 的電池連接到一個 4Ω 的電阻器。",
+                        hint_en: "Use V = IR. 12 = I × 4, so I = 3A.",
+                        hint_zh: "使用 V = IR。12 = I × 4，所以 I = 3A。",
+                        clues: [
+                            { text: "V = 12", correct: true }, { text: "R = 4", correct: true }, { text: "I = 3", correct: true },
+                            { text: "I = 48", correct: false }, { text: "R = 12", correct: false }, { text: "V = 4", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Two identical bulbs are connected in series.",
+                        q_zh: "兩個相同的燈泡串聯連接。",
+                        hint_en: "In series, current is the same everywhere, but voltage splits.",
+                        hint_zh: "在串聯電路中，各處的電流相同，但電壓會被分配。",
+                        clues: [
+                            { text: "Current is same", correct: true }, { text: "Voltage splits", correct: true }, { text: "Total R rises", correct: true },
+                            { text: "Voltage is same", correct: false }, { text: "Current splits", correct: false }, { text: "Total R drops", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "An ideal ammeter is connected in series with a resistor.",
+                        q_zh: "一個理想安培計與電阻器串聯連接。",
+                        hint_en: "An ideal ammeter has 0 resistance so it doesn't affect the current it measures.",
+                        hint_zh: "理想的安培計電阻為 0，這樣才不會影響它所測量的電流。",
+                        clues: [
+                            { text: "Ammeter R = 0", correct: true }, { text: "Measures Current", correct: true }, { text: "In Series", correct: true },
+                            { text: "Ammeter R = ∞", correct: false }, { text: "Measures Voltage", correct: false }, { text: "In Parallel", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 2kW heater runs for 3 hours.",
+                        q_zh: "一部 2kW 的暖爐運行了 3 小時。",
+                        hint_en: "Energy in kWh = Power (kW) × Time (hours). 2 × 3 = 6 kWh.",
+                        hint_zh: "以 kWh 為單位的能量 = 功率 (kW) × 時間 (小時)。2 × 3 = 6 kWh。",
+                        clues: [
+                            { text: "P = 2 kW", correct: true }, { text: "t = 3 hours", correct: true }, { text: "Energy = 6 kWh", correct: true },
+                            { text: "P = 2000 kW", correct: false }, { text: "t = 3 seconds", correct: false }, { text: "Energy = 6 J", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A short circuit occurs in a household appliance.",
+                        q_zh: "一個家用電器發生短路。",
+                        hint_en: "A short circuit creates a path of practically zero resistance, causing a huge, dangerous current.",
+                        hint_zh: "短路會產生一條電阻幾乎為零的路徑，導致巨大且危險的電流。",
+                        clues: [
+                            { text: "R ≈ 0", correct: true }, { text: "Current is huge", correct: true }, { text: "Circuit trips", correct: true },
+                            { text: "R = ∞", correct: false }, { text: "Current = 0", correct: false }, { text: "Safe to touch", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 5Ω and a 10Ω resistor are connected in parallel to a 6V battery.",
+                        q_zh: "一個 5Ω 和一個 10Ω 的電阻器並聯連接到 6V 電池。",
+                        hint_en: "In parallel, voltage is the same across both (6V). Total resistance is less than the smallest branch.",
+                        hint_zh: "在並聯電路中，兩端的電壓相同 (6V)。總電阻小於最小的支路電阻。",
+                        clues: [
+                            { text: "V_same = 6", correct: true }, { text: "In Parallel", correct: true }, { text: "Total R < 5", correct: true },
+                            { text: "I_same", correct: false }, { text: "In Series", correct: false }, { text: "Total R = 15", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "An ideal voltmeter is connected across a lit bulb.",
+                        q_zh: "一個理想伏特計連接在亮著的燈泡兩端。",
+                        hint_en: "Ideal voltmeter has infinite resistance so it draws zero current. It measures potential difference.",
+                        hint_zh: "理想的伏特計具有無限大的電阻，因此它抽取的電流為零。它用來測量電勢差。",
+                        clues: [
+                            { text: "Voltmeter R = ∞", correct: true }, { text: "Current drawn = 0", correct: true }, { text: "In Parallel", correct: true },
+                            { text: "Voltmeter R = 0", correct: false }, { text: "Current huge", correct: false }, { text: "In Series", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A transformer steps down 240V a.c. to 12V a.c.",
+                        q_zh: "變壓器將 240V 交流電降壓至 12V 交流電。",
+                        hint_en: "Step-down means fewer secondary turns. Must use alternating current (a.c.).",
+                        hint_zh: "降壓代表次級線圈圈數較少。必須使用交流電 (a.c.)。",
+                        clues: [
+                            { text: "V_primary = 240", correct: true }, { text: "V_sec. = 12", correct: true }, { text: "Requires a.c.", correct: true },
+                            { text: "Requires d.c.", correct: false }, { text: "Step-up", correct: false }, { text: "Sec. turns higher", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A wire carrying current experiences a force in a magnetic field.",
+                        q_zh: "載流導線在磁場中受到力。",
+                        hint_en: "Motor effect (Fleming's Left Hand Rule). Force is perpendicular to both B and I.",
+                        hint_zh: "電動機效應（弗萊明左手定則）。力垂直於磁場 (B) 和電流 (I)。",
+                        clues: [
+                            { text: "Motor effect", correct: true }, { text: "Left Hand Rule", correct: true }, { text: "F ⟂ B and I", correct: true },
+                            { text: "Generator effect", correct: false }, { text: "Right Hand Rule", correct: false }, { text: "F || B", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 100W lamp is connected to a 200V mains supply.",
+                        q_zh: "一盞 100W 的燈連接到 200V 市電電源。",
+                        hint_en: "Use P = VI. 100 = 200 * I. So I = 0.5A.",
+                        hint_zh: "使用 P = VI。100 = 200 * I。所以 I = 0.5A。",
+                        clues: [
+                            { text: "P = 100", correct: true }, { text: "V = 200", correct: true }, { text: "I = 0.5", correct: true },
+                            { text: "P = 200", correct: false }, { text: "I = 2", correct: false }, { text: "R = 0", correct: false }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "book5", icon: "☢️", color: "bg-orange-600", border: "border-orange-200", hover: "hover:bg-orange-50", text: "text-orange-700",
+                title_en: "Book 5: Radioactivity", title_zh: "第五冊：放射現象",
+                questions: [
+                    {
+                        q_en: "A radioactive sample has a half-life of 2 days.",
+                        q_zh: "一個放射性樣本的半衰期為 2 天。",
+                        hint_en: "Half-life is the time for half the nuclei to decay. It is a completely random process.",
+                        hint_zh: "半衰期是一半原子核衰變所需的時間。這是一個完全隨機的過程。",
+                        clues: [
+                            { text: "t_half = 2 days", correct: true }, { text: "Activity halves", correct: true }, { text: "Random process", correct: true },
+                            { text: "Decays in 4 days", correct: false }, { text: "Activity doubles", correct: false }, { text: "Affected by heat", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Alpha radiation is emitted from a nucleus.",
+                        q_zh: "原子核釋放出 α 輻射。",
+                        hint_en: "Alpha particles are Helium nuclei (Charge +2) and have very low penetrating power.",
+                        hint_zh: "α 粒子是氦原子核（電荷 +2），具有非常低的穿透能力。",
+                        clues: [
+                            { text: "Charge = +2", correct: true }, { text: "Helium nucleus", correct: true }, { text: "Low penetration", correct: true },
+                            { text: "Charge = -1", correct: false }, { text: "High penetration", correct: false }, { text: "EM wave", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Background radiation is measured in a laboratory.",
+                        q_zh: "在實驗室內測量到背景輻射。",
+                        hint_en: "Background radiation comes from natural sources and is always present everywhere.",
+                        hint_zh: "背景輻射來自天然放射源，並且無處不在。",
+                        clues: [
+                            { text: "Always present", correct: true }, { text: "Random count", correct: true }, { text: "Natural sources", correct: true },
+                            { text: "Only in labs", correct: false }, { text: "Constant count", correct: false }, { text: "Zero in nature", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Beta decay occurs in a carbon-14 nucleus.",
+                        q_zh: "碳-14 原子核發生 β 衰變。",
+                        hint_en: "A neutron turns into a proton, emitting an electron. Mass number stays the same, atomic number +1.",
+                        hint_zh: "中子變成質子，並釋放出電子。質量數保持不變，原子序數 +1。",
+                        clues: [
+                            { text: "Electron emitted", correct: true }, { text: "Mass No. same", correct: true }, { text: "Atomic No. +1", correct: true },
+                            { text: "Proton emitted", correct: false }, { text: "Mass No. -4", correct: false }, { text: "Atomic No. -2", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Nuclear fission of U-235 releases energy.",
+                        q_zh: "U-235 的核裂變釋放能量。",
+                        hint_en: "A heavy nucleus splits, releasing neutrons. Missing mass (mass defect) turns into energy.",
+                        hint_zh: "重原子核分裂，釋放出中子。消失的質量（質量虧損）轉化為能量。",
+                        clues: [
+                            { text: "Nucleus splits", correct: true }, { text: "Mass defect", correct: true }, { text: "Neutrons released", correct: true },
+                            { text: "Nuclei combine", correct: false }, { text: "Mass increases", correct: false }, { text: "Protons absorbed", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Gamma rays pass through a thick lead block.",
+                        q_zh: "伽馬射線穿過一塊厚鉛塊。",
+                        hint_en: "Gamma is an EM wave (no charge, no mass) with very high penetration.",
+                        hint_zh: "伽馬射線是電磁波（無電荷，無質量），具有極高的穿透力。",
+                        clues: [
+                            { text: "EM wave", correct: true }, { text: "Charge = 0", correct: true }, { text: "High penetration", correct: true },
+                            { text: "Helium nucleus", correct: false }, { text: "Charge = -1", correct: false }, { text: "Low penetration", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "The count rate of a source drops from 800 to 100 Bq in 6 hours.",
+                        q_zh: "放射源的計數率在 6 小時內從 800 Bq 下降至 100 Bq。",
+                        hint_en: "800 -> 400 -> 200 -> 100 is 3 half-lives. 3 half-lives = 6 hours, so t_half = 2 hours.",
+                        hint_zh: "800 -> 400 -> 200 -> 100 是 3 個半衰期。3 個半衰期 = 6 小時，因此半衰期 = 2 小時。",
+                        clues: [
+                            { text: "3 half-lives", correct: true }, { text: "t_half = 2 hrs", correct: true }, { text: "Activity drops", correct: true },
+                            { text: "2 half-lives", correct: false }, { text: "t_half = 3 hrs", correct: false }, { text: "Activity rises", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "An isotope of Uranium-238 absorbs a slow neutron.",
+                        q_zh: "鈾-238 的同位素吸收了一顆慢中子。",
+                        hint_en: "This triggers nuclear fission. A heavy nucleus splits into lighter ones.",
+                        hint_zh: "這會觸發核裂變。重原子核分裂成較輕的原子核。",
+                        clues: [
+                            { text: "Nuclear fission", correct: true }, { text: "Absorbs neutron", correct: true }, { text: "Splits into pieces", correct: true },
+                            { text: "Nuclear fusion", correct: false }, { text: "Absorbs proton", correct: false }, { text: "Combines together", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Radioactive waste is stored deep underground in thick concrete.",
+                        q_zh: "放射性廢物儲存在厚混凝土的地下深處。",
+                        hint_en: "Waste has a long half-life and emits harmful ionizing radiation.",
+                        hint_zh: "廢物具有長半衰期，並發出有害的電離輻射。",
+                        clues: [
+                            { text: "Long half-life", correct: true }, { text: "Ionizing radiation", correct: true }, { text: "Thick shielding", correct: true },
+                            { text: "Short half-life", correct: false }, { text: "Non-ionizing", correct: false }, { text: "No shielding needed", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "Two isotopes of Carbon, C-12 and C-14, are compared.",
+                        q_zh: "比較碳的兩種同位素：C-12 和 C-14。",
+                        hint_en: "Isotopes have the same number of protons but different numbers of neutrons.",
+                        hint_zh: "同位素具有相同數量的質子，但中子數量不同。",
+                        clues: [
+                            { text: "Same Protons", correct: true }, { text: "Diff. Neutrons", correct: true }, { text: "Same Element", correct: true },
+                            { text: "Diff. Protons", correct: false }, { text: "Same Neutrons", correct: false }, { text: "Diff. Elements", correct: false }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "boss", icon: "🐉", color: "bg-slate-800", border: "border-slate-400", hover: "hover:bg-slate-700", text: "text-slate-100",
+                title_en: "Final Boss: Mixed Cases", title_zh: "最終魔王：綜合案件",
+                questions: [
+                    {
+                        q_en: "A 2kW kettle takes 3 mins to boil 1kg of water from 25°C.",
+                        q_zh: "一個 2kW 的水壺需要 3 分鐘才能把 1kg 的 25°C 水煮沸。",
+                        hint_en: "Power = 2000W. Time = 3 × 60 = 180s. Temp change = 100 - 25 = 75°C.",
+                        hint_zh: "功率 = 2000W。時間 = 3 × 60 = 180s。溫度變化 = 100 - 25 = 75°C。",
+                        clues: [
+                            { text: "P = 2000", correct: true }, { text: "t = 180", correct: true }, { text: "ΔT = 75", correct: true },
+                            { text: "t = 3", correct: false }, { text: "ΔT = 25", correct: false }, { text: "P = 2", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 1500 kg car moving at 20 m/s sounds its horn as it stops.",
+                        q_zh: "一輛 1500 kg 的汽車以 20 m/s 行駛，並在停下時響號。",
+                        hint_en: "Moving initially (u=20) and stops (v=0). Sound is a wave, but the car is kinematics!",
+                        hint_zh: "最初正在移動 (u=20) 並停下 (v=0)。聲音是波，但汽車屬於運動學！",
+                        clues: [
+                            { text: "u = 20", correct: true }, { text: "v = 0", correct: true }, { text: "m = 1500", correct: true },
+                            { text: "u = 0", correct: false }, { text: "v = 20", correct: false }, { text: "a = 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "An electron is accelerated from rest by a 500V potential difference.",
+                        q_zh: "一個電子從靜止開始，被 500V 的電勢差加速。",
+                        hint_en: "Starts from rest (u=0). It gains Kinetic Energy from the electrical work done.",
+                        hint_zh: "從靜止開始 (u=0)。它從電學作功中獲得動能。",
+                        clues: [
+                            { text: "u = 0", correct: true }, { text: "V = 500", correct: true }, { text: "Gains KE", correct: true },
+                            { text: "v = 0", correct: false }, { text: "V = 0", correct: false }, { text: "Loses KE", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A medical tracer with a 6-hour half-life is injected into a patient.",
+                        q_zh: "半衰期為 6 小時的醫學示蹤劑被注射入病患體內。",
+                        hint_en: "It's an internal radioactive source. The activity decreases by half every 6 hours.",
+                        hint_zh: "這是體內的放射源。其活度每 6 小時減少一半。",
+                        clues: [
+                            { text: "t_half = 6 hours", correct: true }, { text: "Internal source", correct: true }, { text: "Activity drops", correct: true },
+                            { text: "t_half = 6 secs", correct: false }, { text: "External source", correct: false }, { text: "Activity rises", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 5kg block of ice at 0°C is pushed across a smooth floor.",
+                        q_zh: "一塊 5kg、0°C 的冰塊被推過光滑的地板。",
+                        hint_en: "Smooth means no friction (f=0). Ice is at 0°C.",
+                        hint_zh: "光滑代表沒有摩擦力 (f=0)。冰的溫度是 0°C。",
+                        clues: [
+                            { text: "m = 5", correct: true }, { text: "f = 0", correct: true }, { text: "T = 0", correct: true },
+                            { text: "Weight = 5", correct: false }, { text: "f > 0", correct: false }, { text: "T = 100", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 2000kg roller coaster drops 50m vertically with no friction.",
+                        q_zh: "一輛 2000kg 的過山車在沒有摩擦力的情況下垂直下降 50m。",
+                        hint_en: "Conservation of Energy. PE loss = mgh. KE gain = 1/2 mv².",
+                        hint_zh: "能量守恆。減少的勢能 = mgh。增加的動能 = 1/2 mv²。",
+                        clues: [
+                            { text: "m = 2000", correct: true }, { text: "s = 50", correct: true }, { text: "PE ➔ KE", correct: true },
+                            { text: "PE = 0", correct: false }, { text: "KE drops", correct: false }, { text: "f > 0", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A 60W lightbulb emits 5W of visible light and the rest as heat.",
+                        q_zh: "一個 60W 的燈泡發出 5W 的可見光，其餘轉化為熱能。",
+                        hint_en: "Total power is 60W. Useful power is 5W. Wasted heat is 55W.",
+                        hint_zh: "總功率是 60W。有用功率是 5W。浪費的熱能是 55W。",
+                        clues: [
+                            { text: "P_in = 60", correct: true }, { text: "P_useful = 5", correct: true }, { text: "P_wasted = 55", correct: true },
+                            { text: "P_in = 5", correct: false }, { text: "P_useful = 60", correct: false }, { text: "Efficiency = 100%", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "An ultrasound scan (f = 2MHz) is used to measure blood flow.",
+                        q_zh: "使用超聲波掃描 (f = 2MHz) 測量血流。",
+                        hint_en: "Ultrasound is a longitudinal sound wave above 20kHz. 2MHz = 2,000,000 Hz.",
+                        hint_zh: "超聲波是頻率高於 20kHz 的縱向聲波。2MHz = 2,000,000 Hz。",
+                        clues: [
+                            { text: "f = 2000000", correct: true }, { text: "Longitudinal", correct: true }, { text: "f > 20kHz", correct: true },
+                            { text: "f = 2000", correct: false }, { text: "Transverse", correct: false }, { text: "f < 20Hz", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A filament lamp is connected to a 12V supply; its resistance rises as it heats up.",
+                        q_zh: "燈絲燈泡連接到 12V 電源；其電阻隨着溫度升高而增加。",
+                        hint_en: "Non-ohmic behavior. As Temp rises, Resistance rises, so Current drops.",
+                        hint_zh: "非歐姆導體特性。隨著溫度升高，電阻增加，因此電流下降。",
+                        clues: [
+                            { text: "V = 12", correct: true }, { text: "Temp rises ➔ R rises", correct: true }, { text: "Non-ohmic", correct: true },
+                            { text: "V_ac = 12", correct: false }, { text: "Ohmic", correct: false }, { text: "R = constant", correct: false }
+                        ]
+                    },
+                    {
+                        q_en: "A nuclear fusion reaction in the Sun converts 1kg of mass into energy.",
+                        q_zh: "太陽中的核聚變反應將 1kg 的質量轉化為能量。",
+                        hint_en: "E = mc². m = 1kg. c = 3x10⁸. It's fusion (light nuclei combining).",
+                        hint_zh: "E = mc²。m = 1kg。c = 3x10⁸。這是核聚變（輕原子核結合）。",
+                        clues: [
+                            { text: "Δm = 1", correct: true }, { text: "Fusion", correct: true }, { text: "E = mc²", correct: true },
+                            { text: "Δm = 0", correct: false }, { text: "Fission", correct: false }, { text: "E = 1/2 mv²", correct: false }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeCategoryIndex = -1;
+        let currentQuestionIndex = -1;
+        let score = 0;
+        let isAnswered = false;
+        let selectedIndices = [];
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const categoryScreen = document.getElementById('category-screen');
+        const caseScreen = document.getElementById('case-screen');
+        const gameArea = document.getElementById('game-area');
+        
+        const cluesContainer = document.getElementById('clues-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const investigateBtn = document.getElementById('investigate-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const targetProblem = document.getElementById('target-problem');
+        const timerDisplay = document.getElementById('timer-display');
+        const selectCountEl = document.getElementById('select-count');
+
+        // Fisher-Yates Shuffle
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            return (elapsed / 1000).toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility
+            if (activeCategoryIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            // Subtitle
+            if (activeCategoryIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = t.subtitle;
+            } else if (currentQuestionIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+            } else {
+                let catTitle = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+                let caseTitle = currentLang === 'en' ? `Case ${currentQuestionIndex + 1}` : `案件 ${currentQuestionIndex + 1}`;
+                document.getElementById('ui-subtitle').textContent = `${catTitle} - ${caseTitle}`;
+            }
+            
+            // Screens text
+            document.getElementById('ui-select-prompt').textContent = t.selectPrompt;
+            document.getElementById('ui-select-case').textContent = t.selectCase;
+            document.getElementById('ui-back-books').textContent = t.backBooks;
+            document.getElementById('ui-instruction').innerHTML = t.instruction;
+            investigateBtn.textContent = t.btnInvestigate;
+            nextBtn.textContent = t.btnReturnCases;
+
+            if (!categoryScreen.classList.contains('hidden')) renderCategories();
+            if (!caseScreen.classList.contains('hidden')) renderCases();
+
+            if (!gameArea.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+
+                const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+                targetProblem.textContent = currentLang === 'en' ? q.q_en : q.q_zh;
+
+                if (!feedbackBox.classList.contains('hidden') && !isAnswered) {
+                     if(feedbackBox.classList.contains('bg-red-100')){
+                        let sol = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                        showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${sol}`, "bg-red-100 text-red-700 border-2 border-red-300");
+                     } else {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                     }
+                }
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-buttons-container');
+            container.innerHTML = '';
+            
+            gameData.forEach((cat, index) => {
+                const title = currentLang === 'en' ? cat.title_en : cat.title_zh;
+                const textColor = cat.id === 'boss' ? 'text-white' : cat.text;
+                const borderHover = `${cat.border} ${cat.hover}`;
+
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${borderHover} transition-all transform hover:-translate-y-1 text-left ${cat.id === 'boss' ? cat.color : 'bg-white'}`;
+                btn.onclick = () => showCases(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${cat.icon}</span>
+                    <span class="text-xl font-bold ${textColor}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function showCases(index) {
+            activeCategoryIndex = index;
+            currentQuestionIndex = -1;
+            const cat = gameData[index];
+            headerBg.className = `${cat.color} text-white p-6 text-center relative transition-colors duration-500`;
+            
+            categoryScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            caseScreen.classList.remove('hidden');
+            
+            updateUI();
+        }
+
+        function renderCases() {
+            const container = document.getElementById('case-buttons-container');
+            container.innerHTML = '';
+            const cat = gameData[activeCategoryIndex];
+            
+            cat.questions.forEach((q, index) => {
+                const title = currentLang === 'en' ? `Case ${index + 1}` : `案件 ${index + 1}`;
+                const btn = document.createElement('button');
+                btn.className = `w-full bg-white text-gray-700 border-2 border-gray-300 font-bold py-4 px-6 rounded-xl text-lg hover:bg-gray-50 shadow-sm transition transform hover:-translate-y-1 text-left flex justify-between items-center`;
+                btn.onclick = () => startCase(index);
+                btn.innerHTML = `<span>📂 ${title}</span> <span>▶️</span>`;
+                container.appendChild(btn);
+            });
+        }
+
+        function startCase(index) {
+            currentQuestionIndex = index;
+            
+            caseScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            selectedIndices = [];
+            selectCountEl.textContent = "0";
+            
+            investigateBtn.classList.remove('hidden');
+            investigateBtn.disabled = true;
+            investigateBtn.className = "w-full bg-gray-300 text-gray-500 font-bold py-4 rounded-xl text-xl shadow transform transition";
+            
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            
+            // Clone clues and shuffle them
+            q.shuffledClues = [...q.clues];
+            shuffleArray(q.shuffledClues);
+
+            cluesContainer.innerHTML = '';
+            
+            q.shuffledClues.forEach((clue, index) => {
+                const btn = document.createElement('button');
+                btn.className = "clue-card bg-white text-gray-700 border-2 border-gray-300 font-bold py-4 px-2 rounded-xl text-lg sm:text-xl shadow-sm";
+                btn.textContent = clue.text;
+                btn.onclick = () => toggleClue(index, btn);
+                cluesContainer.appendChild(btn);
+            });
+            
+            updateUI();
+
+            // Pop animation
+            targetProblem.classList.remove('pop');
+            void targetProblem.offsetWidth; 
+            targetProblem.classList.add('pop');
+        }
+
+        function toggleClue(index, btnElement) {
+            if (isAnswered) return;
+
+            const idxPos = selectedIndices.indexOf(index);
+            
+            if (idxPos > -1) {
+                // Deselect
+                selectedIndices.splice(idxPos, 1);
+                btnElement.classList.remove('selected-clue');
+                btnElement.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
+            } else {
+                // Select (Max 3)
+                if (selectedIndices.length < 3) {
+                    selectedIndices.push(index);
+                    btnElement.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
+                    btnElement.classList.add('selected-clue');
+                } else {
+                    // Shake if trying to pick a 4th
+                    btnElement.classList.add('shake');
+                    setTimeout(() => btnElement.classList.remove('shake'), 500);
+                }
+            }
+
+            selectCountEl.textContent = selectedIndices.length;
+
+            // Enable Investigate button if 3 are selected
+            if (selectedIndices.length === 3) {
+                investigateBtn.disabled = false;
+                investigateBtn.className = "w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 active:translate-y-0 cursor-pointer";
+            } else {
+                investigateBtn.disabled = true;
+                investigateBtn.className = "w-full bg-gray-300 text-gray-500 font-bold py-4 rounded-xl text-xl shadow transform transition cursor-not-allowed";
+            }
+        }
+
+        function checkAnswer() {
+            if (isAnswered) return;
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+
+            // Verify if all selected clues are correct
+            let allCorrect = true;
+            let wrongBtns = [];
+
+            selectedIndices.forEach(idx => {
+                const clue = q.shuffledClues[idx];
+                const btn = cluesContainer.children[idx];
+                if (!clue.correct) {
+                    allCorrect = false;
+                    wrongBtns.push(btn);
+                }
+            });
+
+            if (allCorrect) {
+                // WIN!
+                isAnswered = true;
+                score++;
+                stopTimer();
+                
+                // Color correct buttons green
+                selectedIndices.forEach(idx => {
+                    const btn = cluesContainer.children[idx];
+                    btn.classList.remove('selected-clue');
+                    btn.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                });
+                
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                
+                investigateBtn.classList.add('hidden');
+                nextBtn.classList.remove('hidden');
+                
+                updateUI(); 
+
+            } else {
+                // FAIL
+                wrongBtns.forEach(btn => {
+                    btn.classList.add('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                    btn.classList.remove('selected-clue');
+                    setTimeout(() => {
+                        btn.classList.remove('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                        btn.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
+                    }, 800);
+                });
+
+                selectedIndices = selectedIndices.filter(idx => q.shuffledClues[idx].correct);
+                selectCountEl.textContent = selectedIndices.length;
+                
+                investigateBtn.disabled = true;
+                investigateBtn.className = "w-full bg-gray-300 text-gray-500 font-bold py-4 rounded-xl text-xl shadow transform transition cursor-not-allowed";
+
+                let sol = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${sol}`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-6 p-4 rounded-xl text-lg pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function returnToCases() {
+            gameArea.classList.add('hidden');
+            caseScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            clearInterval(timerInterval);
+            activeCategoryIndex = -1;
+            currentQuestionIndex = -1;
+            headerBg.className = `bg-amber-600 text-white p-6 text-center relative transition-colors duration-500`;
+            caseScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            categoryScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Initialize UI Instantly (Bypass DOMContentLoaded for Canvas environments)
+        updateUI();
+
+    </script>
+</body>
+</html>

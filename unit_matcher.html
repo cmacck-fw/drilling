@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: Unit Matcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .btn-option { transition: all 0.2s ease-in-out; }
+        .btn-option:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="bg-indigo-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-indigo-600 border-2 border-indigo-200 hover:bg-indigo-50 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-indigo-600 border-2 border-indigo-200 hover:bg-indigo-50 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-indigo-100 mt-12 sm:mt-0">
+        
+        <!-- Header -->
+        <div class="bg-indigo-600 text-white p-6 text-center relative transition-colors duration-500" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">🧩 Unit Matcher</h1>
+            <p class="text-indigo-100 text-lg font-bold" id="ui-subtitle">Skill 2: Map Quantity to Unit</p>
+        </div>
+
+        <!-- BOOK SELECTION SCREEN -->
+        <div id="selection-screen" class="p-6 pop">
+            <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-prompt">Select a Book to Practice:</h2>
+            <div class="space-y-3 max-h-96 overflow-y-auto pr-2" id="book-buttons-container">
+                <!-- Buttons injected via JS -->
+            </div>
+        </div>
+
+        <!-- GAME AREA SCREEN -->
+        <div class="p-6 text-center pop hidden" id="game-area">
+            
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-gray-500 font-bold" id="question-counter">Question 1 / 10</span>
+                <div class="flex gap-2">
+                    <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                        ⏱️ 0.0s
+                    </div>
+                    <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                        Score: 0 ⭐
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-gray-600 mb-2 font-bold" id="ui-instruction">What is the correct unit for:</p>
+            
+            <!-- The Physical Quantity -->
+            <div class="text-3xl sm:text-4xl font-black tracking-wide text-gray-800 mb-8 py-6 bg-gray-50 rounded-xl border-2 border-gray-200 shadow-inner" id="target-quantity">
+                Force
+            </div>
+
+            <!-- Options Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6" id="options-container">
+                <!-- Option Buttons injected via JS -->
+            </div>
+
+            <!-- Next/Finish Button (Hidden until answered correctly) -->
+            <button id="next-btn" onclick="nextQuestion()" 
+                class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 active:translate-y-0">
+                Next Question ➡️
+            </button>
+
+            <!-- Feedback Message -->
+            <div id="feedback-box" class="mt-6 p-4 rounded-xl hidden text-lg font-bold">
+                <!-- Feedback text goes here -->
+            </div>
+        </div>
+
+        <!-- ROUND COMPLETE SCREEN -->
+        <div id="round-screen" class="p-8 text-center hidden pop">
+            <div class="text-6xl mb-4">🌟</div>
+            <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Book Complete!</h2>
+            <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/10.</p>
+            <div class="bg-blue-50 text-blue-700 font-black text-2xl py-3 rounded-xl mb-6 border-2 border-blue-200" id="round-time">
+                ⏱️ Time: 0.0s
+            </div>
+            
+            <div class="space-y-3">
+                <button onclick="goHome()" id="ui-btn-menu"
+                    class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                    Choose Another Book 📚
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Dictionary for Bilingual Support
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "🧩 Unit Matcher",
+                subtitle: "Skill 2: Map Quantity to Unit",
+                selectPrompt: "Select a Book to Practice:",
+                questionPrefix: "Question",
+                scorePrefix: "Score:",
+                instruction: "What is the correct SI unit for:",
+                btnNext: "Next Question ➡️",
+                btnFinish: "Finish Round 🏁",
+                btnHome: "Home",
+                msgCorrect: "Correct! Great job! 🎉",
+                msgIncorrect: "Oops! Not quite.",
+                hintPrefix: "💡 <b>Hint:</b>",
+                roundComplete: "Book Complete!",
+                roundScore: "You scored <b>{score}/{total}</b> in this topic.",
+                timeTaken: "⏱️ Final Time: {time}s",
+                btnMenu: "Choose Another Book 📚"
+            },
+            zh: {
+                langBtn: "English",
+                title: "🧩 單位配對器",
+                subtitle: "技能 2：為物理量配對單位",
+                selectPrompt: "請選擇一冊進行挑戰：",
+                questionPrefix: "問題",
+                scorePrefix: "分數:",
+                instruction: "以下物理量的正確單位是什麼？",
+                btnNext: "下一題 ➡️",
+                btnFinish: "完成回合 🏁",
+                btnHome: "主目錄",
+                msgCorrect: "正確！做得好！🎉",
+                msgIncorrect: "哎呀！不完全對。",
+                hintPrefix: "💡 <b>提示：</b>",
+                roundComplete: "本冊完成！",
+                roundScore: "你在本課題獲得了 <b>{score}/{total}</b> 分。",
+                timeTaken: "⏱️ 完成時間：{time}秒",
+                btnMenu: "選擇其他冊 📚"
+            }
+        };
+
+        // Book Data & Questions
+        const booksData = [
+            {
+                id: 1,
+                title_en: "Book 1: Heat & Gases", title_zh: "第一冊：熱和氣體", 
+                icon: "🔥", color: "bg-red-500", hover: "hover:bg-red-50", border: "border-red-200", text: "text-red-700",
+                questions: [
+                    {
+                        q_en: "Temperature", q_zh: "溫度", ans_index: 0,
+                        options_en: ["Celsius (°C) / Kelvin (K)", "Joule (J)", "Watt (W)", "Newton (N)"],
+                        options_zh: ["攝氏度 (°C) / 開爾文 (K)", "焦耳 (J)", "瓦特 (W)", "牛頓 (N)"],
+                        hint_en: "We measure how hot or cold it is in degrees.", hint_zh: "我們用度數來測量冷熱程度。"
+                    },
+                    {
+                        q_en: "Energy / Heat", q_zh: "能量 / 熱能", ans_index: 1,
+                        options_en: ["Watt (W)", "Joule (J)", "Newton (N)", "kg m/s"],
+                        options_zh: ["瓦特 (W)", "焦耳 (J)", "牛頓 (N)", "kg m/s"],
+                        hint_en: "All forms of energy use this unit.", hint_zh: "所有形式的能量都使用這個單位。"
+                    },
+                    {
+                        q_en: "Specific Heat Capacity (c)", q_zh: "比熱容量 (c)", ans_index: 2,
+                        options_en: ["J kg⁻¹", "J °C⁻¹", "J kg⁻¹ °C⁻¹", "W kg⁻¹"],
+                        options_zh: ["J kg⁻¹", "J °C⁻¹", "J kg⁻¹ °C⁻¹", "W kg⁻¹"],
+                        hint_en: "Energy (J) needed per mass (kg) per degree (°C).", hint_zh: "每單位質量 (kg) 每度 (°C) 所需的能量 (J)。"
+                    },
+                    {
+                        q_en: "Specific Latent Heat (l)", q_zh: "比潛熱 (l)", ans_index: 0,
+                        options_en: ["J kg⁻¹", "J kg⁻¹ °C⁻¹", "Watt (W)", "Joule (J)"],
+                        options_zh: ["J kg⁻¹", "J kg⁻¹ °C⁻¹", "瓦特 (W)", "焦耳 (J)"],
+                        hint_en: "Latent heat involves NO temperature change, so no °C.", hint_zh: "潛熱不涉及溫度變化，所以沒有 °C。"
+                    },
+                    {
+                        q_en: "Power", q_zh: "功率", ans_index: 3,
+                        options_en: ["Joule (J)", "Ampere (A)", "Volt (V)", "Watt (W)"],
+                        options_zh: ["焦耳 (J)", "安培 (A)", "伏特 (V)", "瓦特 (W)"],
+                        hint_en: "Power is Energy per second (J/s).", hint_zh: "功率是每秒消耗的能量 (J/s)。"
+                    },
+                    {
+                        q_en: "Heat Capacity (C)", q_zh: "熱容量 (C)", ans_index: 1,
+                        options_en: ["J kg⁻¹ °C⁻¹", "J °C⁻¹", "J kg⁻¹", "Joule (J)"],
+                        options_zh: ["J kg⁻¹ °C⁻¹", "J °C⁻¹", "J kg⁻¹", "焦耳 (J)"],
+                        hint_en: "Energy (J) needed per degree (°C). No mass involved!", hint_zh: "每度 (°C) 所需的能量 (J)。不涉及質量！"
+                    },
+                    {
+                        q_en: "Gas Pressure", q_zh: "氣體壓強", ans_index: 2,
+                        options_en: ["Newton (N)", "Joule (J)", "Pascal (Pa)", "Watt (W)"],
+                        options_zh: ["牛頓 (N)", "焦耳 (J)", "帕斯卡 (Pa)", "瓦特 (W)"],
+                        hint_en: "Force per unit area.", hint_zh: "每單位面積的力。"
+                    },
+                    {
+                        q_en: "Specific Heat Capacity (c) [Revise]", q_zh: "比熱容量 (c) [複習]", ans_index: 3,
+                        options_en: ["Pascal (Pa)", "J °C⁻¹", "J kg⁻¹", "J kg⁻¹ °C⁻¹"],
+                        options_zh: ["帕斯卡 (Pa)", "J °C⁻¹", "J kg⁻¹", "J kg⁻¹ °C⁻¹"],
+                        hint_en: "Remember: Energy per mass per degree.", hint_zh: "記住：每單位質量每度所需的能量。"
+                    },
+                    {
+                        q_en: "Energy / Heat [Revise]", q_zh: "能量 / 熱能 [複習]", ans_index: 0,
+                        options_en: ["Joule (J)", "Watt (W)", "Pascal (Pa)", "Celsius (°C)"],
+                        options_zh: ["焦耳 (J)", "瓦特 (W)", "帕斯卡 (Pa)", "攝氏度 (°C)"],
+                        hint_en: "All energy uses this.", hint_zh: "所有能量都使用這個。"
+                    },
+                    {
+                        q_en: "Specific Latent Heat (l) [Revise]", q_zh: "比潛熱 (l) [複習]", ans_index: 2,
+                        options_en: ["Joule (J)", "J kg⁻¹ °C⁻¹", "J kg⁻¹", "J °C⁻¹"],
+                        options_zh: ["焦耳 (J)", "J kg⁻¹ °C⁻¹", "J kg⁻¹", "J °C⁻¹"],
+                        hint_en: "Changing state (melting/boiling) doesn't change temperature.", hint_zh: "物態變化（熔化/沸騰）不改變溫度。"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title_en: "Book 2: Force & Motion", title_zh: "第二冊：力和運動", 
+                icon: "🚀", color: "bg-blue-600", hover: "hover:bg-blue-50", border: "border-blue-200", text: "text-blue-700",
+                questions: [
+                    {
+                        q_en: "Speed / Velocity", q_zh: "速率 / 速度", ans_index: 1,
+                        options_en: ["m s⁻²", "m s⁻¹", "Newton (N)", "metre (m)"],
+                        options_zh: ["m s⁻²", "m s⁻¹", "牛頓 (N)", "米 (m)"],
+                        hint_en: "Distance travelled per second.", hint_zh: "每秒移動的距離。"
+                    },
+                    {
+                        q_en: "Acceleration", q_zh: "加速度", ans_index: 0,
+                        options_en: ["m s⁻²", "m s⁻¹", "N kg⁻¹", "Joule (J)"],
+                        options_zh: ["m s⁻²", "m s⁻¹", "N kg⁻¹", "焦耳 (J)"],
+                        hint_en: "Change in velocity per second. (per second squared)", hint_zh: "每秒的速度變化。(每秒平方)"
+                    },
+                    {
+                        q_en: "Force / Weight", q_zh: "力 / 重量", ans_index: 2,
+                        options_en: ["kg", "Joule (J)", "Newton (N)", "Watt (W)"],
+                        options_zh: ["kg", "焦耳 (J)", "牛頓 (N)", "瓦特 (W)"],
+                        hint_en: "Weight is a FORCE due to gravity.", hint_zh: "重量是由於重力而產生的力 (Force)。"
+                    },
+                    {
+                        q_en: "Momentum", q_zh: "動量", ans_index: 3,
+                        options_en: ["N m", "Joule (J)", "kg m s⁻²", "kg m s⁻¹"],
+                        options_zh: ["N m", "焦耳 (J)", "kg m s⁻²", "kg m s⁻¹"],
+                        hint_en: "Momentum = mass × velocity.", hint_zh: "動量 = 質量 × 速度。"
+                    },
+                    {
+                        q_en: "Work Done", q_zh: "作功", ans_index: 1,
+                        options_en: ["Newton (N)", "Joule (J)", "Watt (W)", "N m"],
+                        options_zh: ["牛頓 (N)", "焦耳 (J)", "瓦特 (W)", "N m"],
+                        hint_en: "Work Done is a transfer of ENERGY.", hint_zh: "作功是能量 (Energy) 的轉移。"
+                    },
+                    {
+                        q_en: "Displacement", q_zh: "位移", ans_index: 0,
+                        options_en: ["metre (m)", "m s⁻¹", "Newton (N)", "Joule (J)"],
+                        options_zh: ["米 (m)", "m s⁻¹", "牛頓 (N)", "焦耳 (J)"],
+                        hint_en: "It is the shortest distance between two points.", hint_zh: "這是兩點之間最短的距離。"
+                    },
+                    {
+                        q_en: "Kinetic Energy", q_zh: "動能", ans_index: 2,
+                        options_en: ["Watt (W)", "Newton (N)", "Joule (J)", "kg m s⁻¹"],
+                        options_zh: ["瓦特 (W)", "牛頓 (N)", "焦耳 (J)", "kg m s⁻¹"],
+                        hint_en: "All energy uses the same unit.", hint_zh: "所有能量都使用相同的單位。"
+                    },
+                    {
+                        q_en: "Power / Rate of Work", q_zh: "功率 / 作功的率", ans_index: 3,
+                        options_en: ["Joule (J)", "Newton (N)", "m s⁻¹", "Watt (W)"],
+                        options_zh: ["焦耳 (J)", "牛頓 (N)", "m s⁻¹", "瓦特 (W)"],
+                        hint_en: "Work done per second.", hint_zh: "每秒所作的功。"
+                    },
+                    {
+                        q_en: "Force / Tension [Revise]", q_zh: "力 / 張力 [複習]", ans_index: 1,
+                        options_en: ["kg", "Newton (N)", "Joule (J)", "Pascal (Pa)"],
+                        options_zh: ["kg", "牛頓 (N)", "焦耳 (J)", "帕斯卡 (Pa)"],
+                        hint_en: "Tension is a pulling force.", hint_zh: "張力是一種拉力。"
+                    },
+                    {
+                        q_en: "Acceleration [Revise]", q_zh: "加速度 [複習]", ans_index: 0,
+                        options_en: ["m s⁻²", "m s⁻¹", "m", "kg m s⁻¹"],
+                        options_zh: ["m s⁻²", "m s⁻¹", "m", "kg m s⁻¹"],
+                        hint_en: "Metres per second per second.", hint_zh: "每秒每秒的米。"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title_en: "Book 3: Wave Motion", title_zh: "第三冊：波動", 
+                icon: "🌊", color: "bg-teal-500", hover: "hover:bg-teal-50", border: "border-teal-200", text: "text-teal-700",
+                questions: [
+                    {
+                        q_en: "Wavelength (λ)", q_zh: "波長 (λ)", ans_index: 0,
+                        options_en: ["metre (m)", "Hertz (Hz)", "m s⁻¹", "degree (°)"],
+                        options_zh: ["米 (m)", "赫茲 (Hz)", "m s⁻¹", "度 (°)"],
+                        hint_en: "It is a measure of length or distance.", hint_zh: "它是一種長度或距離的測量。"
+                    },
+                    {
+                        q_en: "Frequency (f)", q_zh: "頻率 (f)", ans_index: 1,
+                        options_en: ["m s⁻¹", "Hertz (Hz)", "Joule (J)", "second (s)"],
+                        options_zh: ["m s⁻¹", "赫茲 (Hz)", "焦耳 (J)", "秒 (s)"],
+                        hint_en: "Number of waves per second.", hint_zh: "每秒產生的波的數量。"
+                    },
+                    {
+                        q_en: "Focal Length", q_zh: "焦距", ans_index: 3,
+                        options_en: ["Dioptre (D)", "degree (°)", "Hertz (Hz)", "metre (m)"],
+                        options_zh: ["屈光度 (D)", "度 (°)", "赫茲 (Hz)", "米 (m)"],
+                        hint_en: "It is the distance between the lens and the focal point.", hint_zh: "這是透鏡和焦點之間的距離。"
+                    },
+                    {
+                        q_en: "Angle of Incidence", q_zh: "入射角", ans_index: 2,
+                        options_en: ["metre (m)", "Hertz (Hz)", "degree (°)", "no unit"],
+                        options_zh: ["米 (m)", "赫茲 (Hz)", "度 (°)", "沒有單位"],
+                        hint_en: "We use a protractor to measure this.", hint_zh: "我們使用量角器來測量這個。"
+                    },
+                    {
+                        q_en: "Refractive Index (n)", q_zh: "折射率 (n)", ans_index: 3,
+                        options_en: ["degree (°)", "m s⁻¹", "Hertz (Hz)", "No unit"],
+                        options_zh: ["度 (°)", "m s⁻¹", "赫茲 (Hz)", "沒有單位"],
+                        hint_en: "It is a ratio of two speeds, so the units cancel out!", hint_zh: "它是兩個速率的比例，所以單位互相抵消了！"
+                    },
+                    {
+                        q_en: "Period (T)", q_zh: "週期 (T)", ans_index: 0,
+                        options_en: ["second (s)", "Hertz (Hz)", "metre (m)", "m s⁻¹"],
+                        options_zh: ["秒 (s)", "赫茲 (Hz)", "米 (m)", "m s⁻¹"],
+                        hint_en: "The TIME it takes for one complete wave.", hint_zh: "完成一個全波所需的【時間】。"
+                    },
+                    {
+                        q_en: "Wave Speed (v)", q_zh: "波速 (v)", ans_index: 2,
+                        options_en: ["metre (m)", "Hertz (Hz)", "m s⁻¹", "second (s)"],
+                        options_zh: ["米 (m)", "赫茲 (Hz)", "m s⁻¹", "秒 (s)"],
+                        hint_en: "How fast the wave travels.", hint_zh: "波行進的速度。"
+                    },
+                    {
+                        q_en: "Frequency (f) [Revise]", q_zh: "頻率 (f) [複習]", ans_index: 1,
+                        options_en: ["second (s)", "Hertz (Hz)", "metre (m)", "No unit"],
+                        options_zh: ["秒 (s)", "赫茲 (Hz)", "米 (m)", "沒有單位"],
+                        hint_en: "Waves per second.", hint_zh: "每秒的波數。"
+                    },
+                    {
+                        q_en: "Angle of Refraction", q_zh: "折射角", ans_index: 3,
+                        options_en: ["Hertz (Hz)", "metre (m)", "No unit", "degree (°)"],
+                        options_zh: ["赫茲 (Hz)", "米 (m)", "沒有單位", "度 (°)"],
+                        hint_en: "It is an angle.", hint_zh: "這是一個角度。"
+                    },
+                    {
+                        q_en: "Wavelength (λ) [Revise]", q_zh: "波長 (λ) [複習]", ans_index: 0,
+                        options_en: ["metre (m)", "m s⁻¹", "Hertz (Hz)", "second (s)"],
+                        options_zh: ["米 (m)", "m s⁻¹", "赫茲 (Hz)", "秒 (s)"],
+                        hint_en: "Length of one wave.", hint_zh: "一個波的長度。"
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title_en: "Book 4: Electricity", title_zh: "第四冊：電和磁", 
+                icon: "⚡", color: "bg-yellow-500", hover: "hover:bg-yellow-50", border: "border-yellow-200", text: "text-yellow-700",
+                questions: [
+                    {
+                        q_en: "Current (I)", q_zh: "電流 (I)", ans_index: 1,
+                        options_en: ["Volt (V)", "Ampere (A)", "Ohm (Ω)", "Coulomb (C)"],
+                        options_zh: ["伏特 (V)", "安培 (A)", "歐姆 (Ω)", "庫侖 (C)"],
+                        hint_en: "Measured using an Ammeter.", hint_zh: "使用安培計來測量。"
+                    },
+                    {
+                        q_en: "Voltage / Potential Diff.", q_zh: "電壓 / 電勢差", ans_index: 0,
+                        options_en: ["Volt (V)", "Watt (W)", "Ampere (A)", "Joule (J)"],
+                        options_zh: ["伏特 (V)", "瓦特 (W)", "安培 (A)", "焦耳 (J)"],
+                        hint_en: "Measured using a Voltmeter.", hint_zh: "使用伏特計來測量。"
+                    },
+                    {
+                        q_en: "Resistance (R)", q_zh: "電阻 (R)", ans_index: 2,
+                        options_en: ["Volt (V)", "Ampere (A)", "Ohm (Ω)", "Watt (W)"],
+                        options_zh: ["伏特 (V)", "安培 (A)", "歐姆 (Ω)", "瓦特 (W)"],
+                        hint_en: "Named after a German physicist (Georg Ohm).", hint_zh: "以一位德國物理學家（格奧爾格·歐姆）的名字命名。"
+                    },
+                    {
+                        q_en: "Charge (Q)", q_zh: "電荷 (Q)", ans_index: 3,
+                        options_en: ["Ampere (A)", "Joule (J)", "Volt (V)", "Coulomb (C)"],
+                        options_zh: ["安培 (A)", "焦耳 (J)", "伏特 (V)", "庫侖 (C)"],
+                        hint_en: "Current is the flow of this per second.", hint_zh: "電流就是每秒流動的這個物理量。"
+                    },
+                    {
+                        q_en: "Electrical Power", q_zh: "電功率", ans_index: 0,
+                        options_en: ["Watt (W)", "Joule (J)", "Volt (V)", "kWh"],
+                        options_zh: ["瓦特 (W)", "焦耳 (J)", "伏特 (V)", "kWh"],
+                        hint_en: "Power is always the same unit, even in electricity!", hint_zh: "無論是不是電學，功率的單位永遠是一樣的！"
+                    },
+                    {
+                        q_en: "Electrical Energy", q_zh: "電能", ans_index: 1,
+                        options_en: ["Watt (W)", "Joule (J) or kWh", "Volt (V)", "Ampere (A)"],
+                        options_zh: ["瓦特 (W)", "焦耳 (J) 或 kWh", "伏特 (V)", "安培 (A)"],
+                        hint_en: "The power company bills you for this.", hint_zh: "電力公司根據這個向你收費。"
+                    },
+                    {
+                        q_en: "Electromotive Force (e.m.f.)", q_zh: "電動勢 (e.m.f.)", ans_index: 2,
+                        options_en: ["Newton (N)", "Ampere (A)", "Volt (V)", "Joule (J)"],
+                        options_zh: ["牛頓 (N)", "安培 (A)", "伏特 (V)", "焦耳 (J)"],
+                        hint_en: "Despite the name 'Force', it is a Voltage.", hint_zh: "儘管名字有「力」，但它其實是電壓。"
+                    },
+                    {
+                        q_en: "Resistance (R) [Revise]", q_zh: "電阻 (R) [複習]", ans_index: 3,
+                        options_en: ["Watt (W)", "Volt (V)", "Ampere (A)", "Ohm (Ω)"],
+                        options_zh: ["瓦特 (W)", "伏特 (V)", "安培 (A)", "歐姆 (Ω)"],
+                        hint_en: "This slows down the current.", hint_zh: "這會減緩電流。"
+                    },
+                    {
+                        q_en: "Current (I) [Revise]", q_zh: "電流 (I) [複習]", ans_index: 0,
+                        options_en: ["Ampere (A)", "Volt (V)", "Coulomb (C)", "Ohm (Ω)"],
+                        options_zh: ["安培 (A)", "伏特 (V)", "庫侖 (C)", "歐姆 (Ω)"],
+                        hint_en: "Measured by an ammeter.", hint_zh: "由安培計測量。"
+                    },
+                    {
+                        q_en: "Charge (Q) [Revise]", q_zh: "電荷 (Q) [複習]", ans_index: 2,
+                        options_en: ["Ampere (A)", "Ohm (Ω)", "Coulomb (C)", "Volt (V)"],
+                        options_zh: ["安培 (A)", "歐姆 (Ω)", "庫侖 (C)", "伏特 (V)"],
+                        hint_en: "1 Ampere = 1 of this per second.", hint_zh: "1 安培 = 每秒 1 個此單位。"
+                    }
+                ]
+            },
+            {
+                id: 5,
+                title_en: "Book 5: Radioactivity", title_zh: "第五冊：放射現象", 
+                icon: "☢️", color: "bg-purple-600", hover: "hover:bg-purple-50", border: "border-purple-200", text: "text-purple-700",
+                questions: [
+                    {
+                        q_en: "Activity (A)", q_zh: "活度 (A)", ans_index: 2,
+                        options_en: ["Joule (J)", "second (s)", "Becquerel (Bq)", "metre (m)"],
+                        options_zh: ["焦耳 (J)", "秒 (s)", "貝克 (Bq)", "米 (m)"],
+                        hint_en: "Named after Henri Becquerel. Disintegrations per second.", hint_zh: "以亨利·貝克勒爾命名。代表每秒衰變數。"
+                    },
+                    {
+                        q_en: "Half-life (t₁/₂)", q_zh: "半衰期 (t₁/₂)", ans_index: 1,
+                        options_en: ["Becquerel (Bq)", "seconds / hours / years", "Joule (J)", "kg"],
+                        options_zh: ["貝克 (Bq)", "秒 / 小時 / 年", "焦耳 (J)", "kg"],
+                        hint_en: "It measures the TIME taken for half the nuclei to decay.", hint_zh: "這測量一半原子核衰變所需的「時間」。"
+                    },
+                    {
+                        q_en: "Nuclear Energy", q_zh: "核能", ans_index: 0,
+                        options_en: ["Joule (J) / MeV", "Becquerel (Bq)", "Watt (W)", "kg"],
+                        options_zh: ["焦耳 (J) / MeV", "貝克 (Bq)", "瓦特 (W)", "kg"],
+                        hint_en: "Energy can be in Joules or Mega-electronvolts (MeV).", hint_zh: "能量可以是焦耳或百萬電子伏特 (MeV)。"
+                    },
+                    {
+                        q_en: "Mass Defect (Δm)", q_zh: "質量虧損 (Δm)", ans_index: 3,
+                        options_en: ["Joule (J)", "Becquerel (Bq)", "Watt (W)", "kg / atomic mass unit (u)"],
+                        options_zh: ["焦耳 (J)", "貝克 (Bq)", "瓦特 (W)", "kg / 原子質量單位 (u)"],
+                        hint_en: "It's the missing MASS after a nuclear reaction.", hint_zh: "這是核反應後缺失的【質量】。"
+                    },
+                    {
+                        q_en: "Power of a Nuclear Reactor", q_zh: "核反應堆的功率", ans_index: 1,
+                        options_en: ["Joule (J)", "Watt (W) / MW", "Becquerel (Bq)", "Volt (V)"],
+                        options_zh: ["焦耳 (J)", "瓦特 (W) / MW", "貝克 (Bq)", "伏特 (V)"],
+                        hint_en: "Power is Energy per second, same unit as electricity.", hint_zh: "功率是每秒的能量，與電學單位相同。"
+                    },
+                    {
+                        q_en: "Speed of Alpha/Beta Particle", q_zh: "α/β粒子的速率", ans_index: 2,
+                        options_en: ["Becquerel (Bq)", "Joule (J)", "m s⁻¹", "second (s)"],
+                        options_zh: ["貝克 (Bq)", "焦耳 (J)", "m s⁻¹", "秒 (s)"],
+                        hint_en: "How fast the radiation travels through the air.", hint_zh: "輻射在空氣中傳播的速度。"
+                    },
+                    {
+                        q_en: "Activity (A) [Revise]", q_zh: "活度 (A) [複習]", ans_index: 0,
+                        options_en: ["Becquerel (Bq)", "Joule (J)", "Watt (W)", "kg"],
+                        options_zh: ["貝克 (Bq)", "焦耳 (J)", "瓦特 (W)", "kg"],
+                        hint_en: "1 decay per second = 1 of this unit.", hint_zh: "每秒1次衰變 = 1個此單位。"
+                    },
+                    {
+                        q_en: "Half-life (t₁/₂) [Revise]", q_zh: "半衰期 (t₁/₂) [複習]", ans_index: 3,
+                        options_en: ["Becquerel (Bq)", "Joule (J)", "m s⁻¹", "second / year"],
+                        options_zh: ["貝克 (Bq)", "焦耳 (J)", "m s⁻¹", "秒 / 年"],
+                        hint_en: "Remember, it measures a duration of TIME.", hint_zh: "記住，它測量的是一段【時間】。"
+                    },
+                    {
+                        q_en: "Energy (E) [Revise]", q_zh: "能量 (E) [複習]", ans_index: 1,
+                        options_en: ["Becquerel (Bq)", "Joule (J)", "Watt (W)", "kg"],
+                        options_zh: ["貝克 (Bq)", "焦耳 (J)", "瓦特 (W)", "kg"],
+                        hint_en: "From Einstein's E = mc².", hint_zh: "來自愛因斯坦的 E = mc²。"
+                    },
+                    {
+                        q_en: "Mass Defect (Δm) [Revise]", q_zh: "質量虧損 (Δm) [複習]", ans_index: 2,
+                        options_en: ["Joule (J)", "Watt (W)", "atomic mass unit (u)", "Becquerel (Bq)"],
+                        options_zh: ["焦耳 (J)", "瓦特 (W)", "原子質量單位 (u)", "貝克 (Bq)"],
+                        hint_en: "It measures tiny amounts of mass.", hint_zh: "它用來測量微小的質量。"
+                    }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeBookIndex = -1;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const selScreen = document.getElementById('selection-screen');
+        const gameArea = document.getElementById('game-area');
+        const roundScreen = document.getElementById('round-screen');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const targetQuantity = document.getElementById('target-quantity');
+        const timerDisplay = document.getElementById('timer-display');
+        const roundTimeDisplay = document.getElementById('round-time');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            return (elapsed / 1000).toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility logic
+            if (activeBookIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            document.getElementById('ui-subtitle').textContent = activeBookIndex === -1 ? t.subtitle : 
+                (currentLang === 'en' ? booksData[activeBookIndex].title_en : booksData[activeBookIndex].title_zh);
+            
+            document.getElementById('ui-select-prompt').textContent = t.selectPrompt;
+            document.getElementById('ui-instruction').textContent = t.instruction;
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-menu').textContent = t.btnMenu;
+
+            // Render Book Selection if visible
+            if (!selScreen.classList.contains('hidden')) {
+                renderBookSelection();
+            }
+
+            // Render Game Area Text if visible
+            if (!gameArea.classList.contains('hidden')) {
+                const book = booksData[activeBookIndex];
+                const q = book.questions[currentQuestionIndex];
+                const totalQ = book.questions.length;
+                
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                targetQuantity.textContent = currentLang === 'en' ? q.q_en : q.q_zh;
+
+                // Update Options Text without rebuilding buttons
+                const optButtons = optionsContainer.children;
+                const opts = currentLang === 'en' ? q.options_en : q.options_zh;
+                for(let i=0; i<optButtons.length; i++){
+                    optButtons[i].textContent = opts[i];
+                }
+
+                // Next or Finish Button Text Update
+                if (isAnswered && currentQuestionIndex + 1 === totalQ) {
+                    nextBtn.textContent = t.btnFinish;
+                } else {
+                    nextBtn.textContent = t.btnNext;
+                }
+
+                // Update Feedback text if showing hint
+                if (!feedbackBox.classList.contains('hidden') && !isAnswered) {
+                     if(feedbackBox.classList.contains('bg-red-100')){
+                        let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                        showFeedback(`${t.msgIncorrect} <br><span class="text-sm font-normal block mt-2">${t.hintPrefix} ${hint}</span>`, "bg-red-100 text-red-700 border-2 border-red-300");
+                     } else {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                     }
+                }
+            }
+
+            // Render Round End Text
+            if (!roundScreen.classList.contains('hidden') && activeBookIndex !== -1) {
+                const totalQ = booksData[activeBookIndex].questions.length;
+                let scoreText = t.roundScore.replace('{score}', score).replace('{total}', totalQ);
+                document.getElementById('round-score').innerHTML = scoreText;
+                
+                // If the game just ended, the roundTimeDisplay has a data attribute with the final time
+                if (roundTimeDisplay.dataset.time) {
+                    roundTimeDisplay.textContent = t.timeTaken.replace('{time}', roundTimeDisplay.dataset.time);
+                }
+            }
+        }
+
+        function renderBookSelection() {
+            const container = document.getElementById('book-buttons-container');
+            container.innerHTML = '';
+            
+            booksData.forEach((book, index) => {
+                const title = currentLang === 'en' ? book.title_en : book.title_zh;
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${book.border} ${book.hover} transition-all transform hover:-translate-y-1 text-left`;
+                btn.onclick = () => startBook(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${book.icon}</span>
+                    <span class="text-xl font-bold ${book.text}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function startBook(index) {
+            activeBookIndex = index;
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            const book = booksData[index];
+            headerBg.className = `${book.color} text-white p-6 text-center relative transition-colors duration-500`;
+            
+            selScreen.classList.add('hidden');
+            roundScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            updateUI();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            
+            const book = booksData[activeBookIndex];
+            const q = book.questions[currentQuestionIndex];
+            const opts = currentLang === 'en' ? q.options_en : q.options_zh;
+
+            optionsContainer.innerHTML = '';
+            opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option bg-white text-indigo-700 border-2 border-indigo-200 font-bold py-4 px-2 rounded-xl text-lg hover:bg-indigo-50 shadow-sm";
+                btn.textContent = optText;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            // Pop animation
+            targetQuantity.classList.remove('pop');
+            void targetQuantity.offsetWidth; 
+            targetQuantity.classList.add('pop');
+            
+            updateUI();
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return; // Prevent double clicking after correct answer
+
+            const book = booksData[activeBookIndex];
+            const q = book.questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+            const totalQ = book.questions.length;
+
+            if (selectedIndex === q.ans_index) {
+                // Correct
+                isAnswered = true;
+                score++;
+                btnElement.classList.remove('bg-white', 'border-indigo-200', 'text-indigo-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                nextBtn.classList.remove('hidden');
+                
+                // If it's the last question, we stop the timer immediately upon correct answer for fair competition
+                if (currentQuestionIndex + 1 === totalQ) {
+                    let finalTime = stopTimer();
+                    roundTimeDisplay.dataset.time = finalTime; // Store it so language toggle works
+                }
+                
+                updateUI(); // Calls updateUI to flip the nextBtn text if it's the final question
+                
+            } else {
+                // Incorrect
+                btnElement.classList.add('shake');
+                btnElement.classList.remove('bg-white', 'border-indigo-200');
+                btnElement.classList.add('bg-red-100', 'border-red-300');
+                setTimeout(() => {
+                    btnElement.classList.remove('shake');
+                }, 500);
+                
+                let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><span class="text-sm font-normal block mt-2">${t.hintPrefix} ${hint}</span>`, "bg-red-100 text-red-700 border-2 border-red-300");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-6 p-4 rounded-xl text-lg font-bold pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const book = booksData[activeBookIndex];
+            currentQuestionIndex++;
+            if (currentQuestionIndex < book.questions.length) {
+                loadQuestion();
+            } else {
+                endBook();
+            }
+        }
+
+        function endBook() {
+            gameArea.classList.add('hidden');
+            roundScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            stopTimer(); // Just in case they back out during the game
+            activeBookIndex = -1;
+            headerBg.className = `bg-indigo-600 text-white p-6 text-center relative transition-colors duration-500`;
+            roundScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            selScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Initialize UI
+        updateUI();
+
+    </script>
+</body>
+</html>

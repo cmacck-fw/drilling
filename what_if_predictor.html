@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: The Predictor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .btn-option { transition: all 0.2s ease-in-out; }
+        .btn-option:active { transform: scale(0.95); }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .math-text { font-family: 'Times New Roman', serif; font-style: italic; }
+    </style>
+</head>
+<body class="bg-emerald-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-emerald-700 border-2 border-emerald-300 hover:bg-emerald-100 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-emerald-700 border-2 border-emerald-300 hover:bg-emerald-100 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-emerald-200 mt-12 sm:mt-0 flex flex-col max-h-[95vh]">
+        
+        <!-- Header -->
+        <div class="bg-emerald-600 text-white p-6 text-center relative transition-colors duration-500 shrink-0" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">🔮 The Predictor</h1>
+            <p class="text-emerald-100 text-lg font-bold" id="ui-subtitle">Skill 9: Proportionality & Ratios</p>
+        </div>
+
+        <!-- Scrollable Content Area -->
+        <div class="overflow-y-auto flex-grow">
+            <!-- CATEGORY SCREEN -->
+            <div id="selection-screen" class="p-6 pop">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-prompt">Select a Book to Practice:</h2>
+                <div class="space-y-3" id="book-buttons-container">
+                    <!-- Buttons injected via JS -->
+                </div>
+            </div>
+
+            <!-- GAME AREA SCREEN -->
+            <div class="p-6 text-center pop hidden" id="game-area">
+                
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-500 font-bold" id="question-counter">Case 1 / 10</span>
+                    <div class="flex gap-2">
+                        <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                            ⏱️ 0.0s
+                        </div>
+                        <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                            Score: 0 ⭐
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Problem Setup -->
+                <div class="bg-emerald-50 rounded-xl border-2 border-emerald-200 p-5 mb-6 shadow-inner text-center">
+                    <div class="mb-4 border-b-2 border-emerald-200 pb-4">
+                        <span class="text-sm text-emerald-600 font-bold uppercase tracking-wider block mb-2" id="ui-lbl-formula">Formula:</span>
+                        <div class="text-3xl font-black text-gray-800 math-text" id="target-formula">E = mc²</div>
+                    </div>
+                    <div>
+                        <span class="text-sm text-emerald-600 font-bold uppercase tracking-wider block mb-2" id="ui-lbl-whatif">What If...</span>
+                        <div class="text-xl font-bold text-gray-700 mb-2" id="target-condition">Mass (m) is doubled.</div>
+                        <div class="text-lg font-black text-rose-600" id="target-question">What happens to Energy (E)?</div>
+                    </div>
+                </div>
+
+                <!-- Options Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6" id="options-container">
+                    <!-- Option Buttons injected via JS -->
+                </div>
+
+                <!-- Next/Submit Button -->
+                <button id="next-btn" onclick="nextQuestion()" 
+                    class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 active:translate-y-0 mt-4">
+                    Next Case ➡️
+                </button>
+
+                <!-- Feedback Message -->
+                <div id="feedback-box" class="mt-4 p-4 rounded-xl hidden text-base sm:text-lg font-bold text-left">
+                    <!-- Feedback text goes here -->
+                </div>
+            </div>
+
+            <!-- ROUND COMPLETE SCREEN -->
+            <div id="round-screen" class="p-8 text-center hidden pop">
+                <div class="text-6xl mb-4">🏆</div>
+                <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Predictions Mastered!</h2>
+                <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/10.</p>
+                <div class="bg-blue-50 text-blue-700 font-black text-2xl py-3 rounded-xl mb-6 border-2 border-blue-200" id="round-time">
+                    ⏱️ Time: 0.0s
+                </div>
+                
+                <div class="space-y-3">
+                    <button onclick="goHome()" id="ui-btn-menu"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                        Choose Another Book 📚
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dictionary for Bilingual Support
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "🔮 The Predictor",
+                subtitle: "Skill 9: Proportionality & Ratios",
+                selectPrompt: "Select a Book to Practice:",
+                questionPrefix: "Case",
+                scorePrefix: "Score:",
+                lblFormula: "Given Formula:",
+                lblWhatIf: "What If...",
+                btnNext: "Next Case ➡️",
+                btnFinish: "Submit 🏁",
+                btnHome: "Home",
+                msgCorrect: "Perfect Prediction! 🎉",
+                msgIncorrect: "Oops! Watch out for the math trap.",
+                hintPrefix: "💡 <b>Logic:</b><br>",
+                roundComplete: "Predictions Mastered!",
+                roundScore: "You scored <b>{score}/{total}</b> in this topic.",
+                timeTaken: "⏱️ Final Time: {time}s",
+                btnMenu: "Choose Another Book 📚"
+            },
+            zh: {
+                langBtn: "English",
+                title: "🔮 比例預言家",
+                subtitle: "技能 9：比例與關係",
+                selectPrompt: "請選擇一冊進行挑戰：",
+                questionPrefix: "案件",
+                scorePrefix: "分數:",
+                lblFormula: "已知公式:",
+                lblWhatIf: "如果...",
+                btnNext: "下一題 ➡️",
+                btnFinish: "提交 🏁",
+                btnHome: "主目錄",
+                msgCorrect: "完美預測！🎉",
+                msgIncorrect: "哎呀！小心數學陷阱。",
+                hintPrefix: "💡 <b>邏輯：</b><br>",
+                roundComplete: "預言大師！",
+                roundScore: "你在本課題獲得了 <b>{score}/{total}</b> 分。",
+                timeTaken: "⏱️ 完成時間：{time}秒",
+                btnMenu: "選擇其他冊 📚"
+            }
+        };
+
+        // Standard Options sets to save space
+        const OPTS_STD = {
+            en: ["Doubles (x2)", "Halves (÷2)", "Quadruples (x4)", "Stays the same"],
+            zh: ["翻倍 (x2)", "減半 (÷2)", "四倍 (x4)", "保持不變"]
+        };
+        const OPTS_SQ = {
+            en: ["Quarters (÷4)", "Halves (÷2)", "Doubles (x2)", "Quadruples (x4)"],
+            zh: ["四分之一 (÷4)", "減半 (÷2)", "翻倍 (x2)", "四倍 (x4)"]
+        };
+        const OPTS_EXT = {
+            en: ["Stays the same", "Quadruples (x4)", "x8", "1/8"],
+            zh: ["保持不變", "四倍 (x4)", "八倍 (x8)", "八分之一 (1/8)"]
+        };
+
+        // Book Data & Questions (10 cases each)
+        const booksData = [
+            {
+                id: 1,
+                title_en: "Book 1: Heat & Gases", title_zh: "第一冊：熱和氣體", 
+                icon: "🔥", color: "bg-red-500", hover: "hover:bg-red-50", border: "border-red-200", text: "text-red-700",
+                questions: [
+                    {
+                        f: "E = mc&Delta;T", cond_en: "Mass (m) is doubled.", cond_zh: "質量 (m) 翻倍。", q_en: "What happens to Energy (E)?", q_zh: "能量 (E) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "E is directly proportional to m. If m doubles, E doubles.", hint_zh: "E 與 m 成正比。如果 m 翻倍，E 也翻倍。"
+                    },
+                    {
+                        f: "E = ml", cond_en: "Mass (m) is halved.", cond_zh: "質量 (m) 減半。", q_en: "What happens to Energy (E)?", q_zh: "能量 (E) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "E is directly proportional to m. If m halves, E halves.", hint_zh: "E 與 m 成正比。如果 m 減半，E 也減半。"
+                    },
+                    {
+                        f: "p = F / A", cond_en: "Area (A) is doubled.", cond_zh: "面積 (A) 翻倍。", q_en: "What happens to Pressure (p)?", q_zh: "壓強 (p) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Pressure is inversely proportional to Area. Doubling the denominator halves the result.", hint_zh: "壓強與面積成反比。分母翻倍會使結果減半。"
+                    },
+                    {
+                        f: "p<sub>1</sub>V<sub>1</sub> = p<sub>2</sub>V<sub>2</sub>", cond_en: "Volume is halved (constant temp).", cond_zh: "體積減半（恆溫）。", q_en: "What happens to Pressure?", q_zh: "壓強會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Boyle's Law: Pressure is inversely proportional to Volume. Halving Volume doubles Pressure.", hint_zh: "玻意耳定律：壓強與體積成反比。體積減半會使壓強翻倍。"
+                    },
+                    {
+                        f: "V<sub>1</sub>/T<sub>1</sub> = V<sub>2</sub>/T<sub>2</sub>", cond_en: "Absolute Temperature (K) is doubled.", cond_zh: "絕對溫度 (K) 翻倍。", q_en: "What happens to Volume?", q_zh: "體積會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Charles' Law: Volume is directly proportional to Temp (in Kelvin).", hint_zh: "查理定律：體積與溫度 (K) 成正比。"
+                    },
+                    {
+                        f: "p<sub>1</sub>/T<sub>1</sub> = p<sub>2</sub>/T<sub>2</sub>", cond_en: "Absolute Temperature (K) is halved.", cond_zh: "絕對溫度 (K) 減半。", q_en: "What happens to Pressure?", q_zh: "壓強會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Pressure Law: Pressure is directly proportional to Temp (in Kelvin).", hint_zh: "壓強定律：壓強與溫度 (K) 成正比。"
+                    },
+                    {
+                        f: "pV/T = constant", cond_en: "Pressure and Volume BOTH double.", cond_zh: "壓強和體積同時翻倍。", q_en: "What happens to Temperature (T)?", q_zh: "溫度 (T) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "If numerator is (2p × 2V) = 4pV, the denominator T must also multiply by 4 to keep it constant.", hint_zh: "如果分子是 (2p × 2V) = 4pV，分母 T 也必須乘以 4 以保持恆定。"
+                    },
+                    {
+                        f: "E = C&Delta;T", cond_en: "Heat Capacity (C) doubles, Temp change (&Delta;T) halves.", cond_zh: "熱容量 (C) 翻倍，溫度變化 (&Delta;T) 減半。", q_en: "What happens to Energy (E)?", q_zh: "能量 (E) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "E = (2C) × (0.5ΔT) = 1 CΔT. It perfectly cancels out.", hint_zh: "E = (2C) × (0.5ΔT) = 1 CΔT。它完美抵消了。"
+                    },
+                    {
+                        f: "c = E / (m&Delta;T)", cond_en: "A substance's mass (m) is doubled.", cond_zh: "某物質的質量 (m) 翻倍。", q_en: "What happens to its specific heat capacity (c)?", q_zh: "其比熱容量 (c) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "TRAP! Specific heat capacity is a constant property of the MATERIAL. It does not change with mass.", hint_zh: "陷阱！比熱容量是物質的恆定屬性。它不會隨質量改變。"
+                    },
+                    {
+                        f: "p = F / A", cond_en: "Force is doubled, Area is halved.", cond_zh: "力翻倍，面積減半。", q_en: "What happens to Pressure (p)?", q_zh: "壓強 (p) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "p = (2F) / (0.5A) = 4 (F/A). It quadruples.", hint_zh: "p = (2F) / (0.5A) = 4 (F/A)。它變成四倍。"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title_en: "Book 2: Force & Motion", title_zh: "第二冊：力和運動", 
+                icon: "🚀", color: "bg-blue-600", hover: "hover:bg-blue-50", border: "border-blue-200", text: "text-blue-700",
+                questions: [
+                    {
+                        f: "F = ma", cond_en: "Acceleration (a) is doubled.", cond_zh: "加速度 (a) 翻倍。", q_en: "What happens to Force (F)?", q_zh: "力 (F) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "F is directly proportional to a.", hint_zh: "F 與 a 成正比。"
+                    },
+                    {
+                        f: "F = ma", cond_en: "Force is constant, Mass (m) is doubled.", cond_zh: "力恆定，質量 (m) 翻倍。", q_en: "What happens to Acceleration (a)?", q_zh: "加速度 (a) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "a = F/m. Acceleration is inversely proportional to mass.", hint_zh: "a = F/m。加速度與質量成反比。"
+                    },
+                    {
+                        f: "p = mv", cond_en: "Velocity (v) is doubled.", cond_zh: "速度 (v) 翻倍。", q_en: "What happens to Momentum (p)?", q_zh: "動量 (p) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Momentum is directly proportional to velocity.", hint_zh: "動量與速度成正比。"
+                    },
+                    {
+                        f: "KE = &frac12;mv<sup>2</sup>", cond_en: "Velocity (v) is doubled.", cond_zh: "速度 (v) 翻倍。", q_en: "What happens to Kinetic Energy (KE)?", q_zh: "動能 (KE) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_SQ.en, opts_zh: OPTS_SQ.zh, 
+                        hint_en: "The SQUARE Trap! KE is proportional to v². If v is x2, KE is x(2²) = x4.", hint_zh: "平方陷阱！KE 與 v² 成正比。如果 v 是 x2，KE 是 x(2²) = x4。"
+                    },
+                    {
+                        f: "KE = &frac12;mv<sup>2</sup>", cond_en: "Velocity (v) is halved.", cond_zh: "速度 (v) 減半。", q_en: "What happens to Kinetic Energy (KE)?", q_zh: "動能 (KE) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_SQ.en, opts_zh: OPTS_SQ.zh, 
+                        hint_en: "The SQUARE Trap! If v is x0.5, KE is x(0.5²) = x0.25 (Quarters).", hint_zh: "平方陷阱！如果 v 是 x0.5，KE 是 x(0.5²) = x0.25 (四分之一)。"
+                    },
+                    {
+                        f: "PE = mgh", cond_en: "Height (h) is doubled.", cond_zh: "高度 (h) 翻倍。", q_en: "What happens to Potential Energy (PE)?", q_zh: "勢能 (PE) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "PE is directly proportional to height. No squares here!", hint_zh: "PE 與高度成正比。這裡沒有平方！"
+                    },
+                    {
+                        f: "W = Fs", cond_en: "Force and displacement BOTH double.", cond_zh: "力和位移同時翻倍。", q_en: "What happens to Work Done (W)?", q_zh: "作功 (W) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "W = (2F) × (2s) = 4Fs. It quadruples.", hint_zh: "W = (2F) × (2s) = 4Fs。它變成四倍。"
+                    },
+                    {
+                        f: "P = Fv", cond_en: "Velocity (v) is doubled.", cond_zh: "速度 (v) 翻倍。", q_en: "What happens to Power (P)?", q_zh: "功率 (P) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Power is directly proportional to velocity.", hint_zh: "功率與速度成正比。"
+                    },
+                    {
+                        f: "F = m(v-u) / t", cond_en: "Impact time (t) is halved.", cond_zh: "撞擊時間 (t) 減半。", q_en: "What happens to Impact Force (F)?", q_zh: "撞擊力 (F) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Force is inversely proportional to time. Halving the time doubles the force (ouch!).", hint_zh: "力與時間成反比。時間減半會使力翻倍（好痛！）。"
+                    },
+                    {
+                        f: "s = &frac12;at<sup>2</sup>", cond_en: "Time (t) is doubled (from rest).", cond_zh: "時間 (t) 翻倍（從靜止開始）。", q_en: "What happens to Displacement (s)?", q_zh: "位移 (s) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_SQ.en, opts_zh: OPTS_SQ.zh, 
+                        hint_en: "The SQUARE Trap! s is proportional to t². (2)² = 4.", hint_zh: "平方陷阱！s 與 t² 成正比。(2)² = 4。"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title_en: "Book 3: Wave Motion", title_zh: "第三冊：波動", 
+                icon: "🌊", color: "bg-teal-500", hover: "hover:bg-teal-50", border: "border-teal-200", text: "text-teal-700",
+                questions: [
+                    {
+                        f: "v = f&lambda;", cond_en: "Source frequency (f) is doubled in the SAME medium.", cond_zh: "在【相同介質】中，波源頻率 (f) 翻倍。", q_en: "What happens to Wave Speed (v)?", q_zh: "波速 (v) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "TRAP! Wave speed ONLY depends on the medium. It stays the same.", hint_zh: "陷阱！波速僅取決於介質。它保持不變。"
+                    },
+                    {
+                        f: "v = f&lambda;", cond_en: "Source frequency (f) is doubled in the SAME medium.", cond_zh: "在【相同介質】中，波源頻率 (f) 翻倍。", q_en: "What happens to Wavelength (&lambda;)?", q_zh: "波長 (&lambda;) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Since v is constant, f and λ are inversely proportional. Double f = Half λ.", hint_zh: "由於 v 恆定，f 和 λ 成反比。f 翻倍 = λ 減半。"
+                    },
+                    {
+                        f: "f = 1 / T", cond_en: "Period (T) is doubled.", cond_zh: "週期 (T) 翻倍。", q_en: "What happens to Frequency (f)?", q_zh: "頻率 (f) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Frequency and Period are inversely proportional.", hint_zh: "頻率和週期成反比。"
+                    },
+                    {
+                        f: "&Delta;y = &lambda;D / a", cond_en: "Slit width (a) is doubled.", cond_zh: "狹縫寬度 (a) 翻倍。", q_en: "What happens to fringe separation (&Delta;y)?", q_zh: "條紋間距 (&Delta;y) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Δy is inversely proportional to a. Wider slit = closer fringes.", hint_zh: "Δy 與 a 成反比。更寬的狹縫 = 更密的條紋。"
+                    },
+                    {
+                        f: "&Delta;y = &lambda;D / a", cond_en: "Screen distance (D) is doubled.", cond_zh: "屏幕距離 (D) 翻倍。", q_en: "What happens to fringe separation (&Delta;y)?", q_zh: "條紋間距 (&Delta;y) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Δy is directly proportional to D. Further screen = wider fringes.", hint_zh: "Δy 與 D 成正比。更遠的屏幕 = 更寬的條紋。"
+                    },
+                    {
+                        f: "n = c / v", cond_en: "Speed in medium (v) is halved.", cond_zh: "介質中的速率 (v) 減半。", q_en: "What happens to Refractive Index (n)?", q_zh: "折射率 (n) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "n is inversely proportional to v. Slower light = higher refractive index.", hint_zh: "n 與 v 成反比。光速越慢 = 折射率越高。"
+                    },
+                    {
+                        f: "d sin&theta; = n&lambda;", cond_en: "Wavelength (&lambda;) is doubled.", cond_zh: "波長 (&lambda;) 翻倍。", q_en: "What happens to sin&theta; ?", q_zh: "sin&theta; 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "sinθ is directly proportional to λ.", hint_zh: "sinθ 與 λ 成正比。"
+                    },
+                    {
+                        f: "sin c = 1 / n", cond_en: "Refractive Index (n) increases.", cond_zh: "折射率 (n) 增加。", q_en: "What happens to Critical Angle (c)?", q_zh: "臨界角 (c) 會發生什麼變化？", 
+                        ans: 1, opts_en: ["Increases", "Decreases", "Stays the same", "Becomes 90°"], opts_zh: ["增加", "減少", "保持不變", "變成 90°"], 
+                        hint_en: "sin(c) is inversely proportional to n. Larger n = smaller critical angle.", hint_zh: "sin(c) 與 n 成反比。較大的 n = 較小的臨界角。"
+                    },
+                    {
+                        f: "v = f&lambda;", cond_en: "Wave enters a new medium where v is doubled.", cond_zh: "波進入新介質，其中 v 翻倍。", q_en: "What happens to Frequency (f)?", q_zh: "頻率 (f) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "TRAP! Frequency NEVER changes when changing mediums. It depends only on the source.", hint_zh: "陷阱！改變介質時，頻率永遠不會改變。它僅取決於波源。"
+                    },
+                    {
+                        f: "&Delta;y = &lambda;D / a", cond_en: "Wavelength (&lambda;) halves, Distance (D) doubles.", cond_zh: "波長 (&lambda;) 減半，距離 (D) 翻倍。", q_en: "What happens to fringe separation (&Delta;y)?", q_zh: "條紋間距 (&Delta;y) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Δy = (0.5λ) × (2D) / a. 0.5 × 2 = 1. They cancel out.", hint_zh: "Δy = (0.5λ) × (2D) / a。0.5 × 2 = 1。它們抵消了。"
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title_en: "Book 4: Electricity", title_zh: "第四冊：電和磁", 
+                icon: "⚡", color: "bg-emerald-600", border: "border-emerald-200", hover: "hover:bg-emerald-50", text: "text-emerald-700",
+                questions: [
+                    {
+                        f: "V = IR", cond_en: "Current (I) is doubled (R is const).", cond_zh: "電流 (I) 翻倍（R 恆定）。", q_en: "What happens to Voltage (V)?", q_zh: "電壓 (V) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "V is directly proportional to I.", hint_zh: "V 與 I 成正比。"
+                    },
+                    {
+                        f: "V = IR", cond_en: "Voltage (V) is constant, Resistance (R) is doubled.", cond_zh: "電壓 (V) 恆定，電阻 (R) 翻倍。", q_en: "What happens to Current (I)?", q_zh: "電流 (I) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "I = V/R. Current is inversely proportional to Resistance.", hint_zh: "I = V/R。電流與電阻成反比。"
+                    },
+                    {
+                        f: "P = I<sup>2</sup>R", cond_en: "Current (I) is doubled.", cond_zh: "電流 (I) 翻倍。", q_en: "What happens to Power (P)?", q_zh: "功率 (P) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "The SQUARE Trap! P is proportional to I². (2)² = 4.", hint_zh: "平方陷阱！P 與 I² 成正比。(2)² = 4。"
+                    },
+                    {
+                        f: "P = V<sup>2</sup> / R", cond_en: "Voltage (V) is doubled.", cond_zh: "電壓 (V) 翻倍。", q_en: "What happens to Power (P)?", q_zh: "功率 (P) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "The SQUARE Trap! P is proportional to V². (2)² = 4.", hint_zh: "平方陷阱！P 與 V² 成正比。(2)² = 4。"
+                    },
+                    {
+                        f: "P = V<sup>2</sup> / R", cond_en: "Voltage (V) is constant, Resistance (R) is doubled.", cond_zh: "電壓 (V) 恆定，電阻 (R) 翻倍。", q_en: "What happens to Power (P)?", q_zh: "功率 (P) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Power is inversely proportional to Resistance. (e.g. adding a series resistor dims the bulb).", hint_zh: "功率與電阻成反比。（例如，增加串聯電阻會使燈泡變暗）。"
+                    },
+                    {
+                        f: "R = &rho;l / A", cond_en: "Length (l) is doubled.", cond_zh: "長度 (l) 翻倍。", q_en: "What happens to Resistance (R)?", q_zh: "電阻 (R) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Resistance is directly proportional to length.", hint_zh: "電阻與長度成正比。"
+                    },
+                    {
+                        f: "R = &rho;l / A", cond_en: "Cross-sectional Area (A) is halved.", cond_zh: "橫截面積 (A) 減半。", q_en: "What happens to Resistance (R)?", q_zh: "電阻 (R) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "R is inversely proportional to Area. Dividing by 0.5 is the same as multiplying by 2.", hint_zh: "R 與面積成反比。除以 0.5 相當於乘以 2。"
+                    },
+                    {
+                        f: "R = &rho;l / (&pi;r<sup>2</sup>)", cond_en: "Radius (r) is doubled.", cond_zh: "半徑 (r) 翻倍。", q_en: "What happens to Resistance (R)?", q_zh: "電阻 (R) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_SQ.en, opts_zh: OPTS_SQ.zh, 
+                        hint_en: "The INVERSE SQUARE Trap! Area depends on r². If r is x2, Area is x4. So Resistance is ÷4.", hint_zh: "平方反比陷阱！面積取決於 r²。如果 r 是 x2，面積是 x4。因此電阻是 ÷4。"
+                    },
+                    {
+                        f: "F = BIl", cond_en: "Current (I) and length (l) BOTH double.", cond_zh: "電流 (I) 和長度 (l) 同時翻倍。", q_en: "What happens to Force (F)?", q_zh: "力 (F) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "F = B(2I)(2l) = 4BIl.", hint_zh: "F = B(2I)(2l) = 4BIl。"
+                    },
+                    {
+                        f: "V<sub>p</sub> / V<sub>s</sub> = N<sub>p</sub> / N<sub>s</sub>", cond_en: "Secondary turns (N<sub>s</sub>) are doubled.", cond_zh: "次級線圈 (N<sub>s</sub>) 翻倍。", q_en: "What happens to Secondary Voltage (V<sub>s</sub>)?", q_zh: "次級電壓 (V<sub>s</sub>) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "V_s is directly proportional to N_s.", hint_zh: "V_s 與 N_s 成正比。"
+                    }
+                ]
+            },
+            {
+                id: 5,
+                title_en: "Book 5: Radioactivity", title_zh: "第五冊：放射現象", 
+                icon: "☢️", color: "bg-emerald-600", border: "border-emerald-200", hover: "hover:bg-emerald-50", text: "text-emerald-700",
+                questions: [
+                    {
+                        f: "E = &Delta;mc<sup>2</sup>", cond_en: "Mass defect (&Delta;m) is doubled.", cond_zh: "質量虧損 (&Delta;m) 翻倍。", q_en: "What happens to Energy (E)?", q_zh: "能量 (E) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "E is directly proportional to Δm.", hint_zh: "E 與 Δm 成正比。"
+                    },
+                    {
+                        f: "A = A<sub>0</sub>(1/2)<sup>n</sup>", cond_en: "Number of half-lives (n) goes from 1 to 2.", cond_zh: "半衰期數 (n) 從 1 變為 2。", q_en: "What happens to Activity (A)?", q_zh: "活度 (A) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "One more half-life means it drops by half again.", hint_zh: "再多一個半衰期意味著它再次減半。"
+                    },
+                    {
+                        f: "N = N<sub>0</sub>(1/2)<sup>n</sup>", cond_en: "Number of half-lives (n) goes from 1 to 3.", cond_zh: "半衰期數 (n) 從 1 變為 3。", q_en: "What happens to remaining nuclei (N)?", q_zh: "剩餘原子核 (N) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_SQ.en, opts_zh: OPTS_SQ.zh, 
+                        hint_en: "It went through TWO more half-lives. (1/2) × (1/2) = 1/4.", hint_zh: "它又經歷了兩個半衰期。(1/2) × (1/2) = 1/4。"
+                    },
+                    {
+                        f: "Activity = Decays / t", cond_en: "Time (t) is doubled for the SAME number of decays.", cond_zh: "在【相同】衰變數下，時間 (t) 翻倍。", q_en: "What happens to Activity?", q_zh: "活度會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Activity is rate. Slower rate (more time) = less activity.", hint_zh: "活度是速率。速率較慢（時間較長）= 活度較低。"
+                    },
+                    {
+                        f: "Dose = E / m", cond_en: "Energy (E) is doubled, mass is constant.", cond_zh: "能量 (E) 翻倍，質量恆定。", q_en: "What happens to Absorbed Dose?", q_zh: "吸收劑量會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Dose is directly proportional to Energy.", hint_zh: "劑量與能量成正比。"
+                    },
+                    {
+                        f: "Dose = E / m", cond_en: "Mass (m) is doubled, Energy is constant.", cond_zh: "質量 (m) 翻倍，能量恆定。", q_en: "What happens to Absorbed Dose?", q_zh: "吸收劑量會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Dose is inversely proportional to mass. The energy is spread out over more tissue.", hint_zh: "劑量與質量成反比。能量分散在更多的組織上。"
+                    },
+                    {
+                        f: "E = &Delta;mc<sup>2</sup>", cond_en: "Mass defect (&Delta;m) is halved.", cond_zh: "質量虧損 (&Delta;m) 減半。", q_en: "What happens to Energy (E)?", q_zh: "能量 (E) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Directly proportional.", hint_zh: "成正比。"
+                    },
+                    {
+                        f: "A = A<sub>0</sub>(1/2)<sup>n</sup>", cond_en: "3 half-lives pass (n=3).", cond_zh: "經過 3 個半衰期 (n=3)。", q_en: "What fraction of the original activity remains?", q_zh: "剩下原來活度的多少分之一？", 
+                        ans: 3, opts_en: OPTS_EXT.en, opts_zh: OPTS_EXT.zh, 
+                        hint_en: "(1/2)³ = 1/8.", hint_zh: "(1/2)³ = 1/8。"
+                    },
+                    {
+                        f: "N = N<sub>0</sub>(1/2)<sup>n</sup>", cond_en: "4 half-lives pass (n=4).", cond_zh: "經過 4 個半衰期 (n=4)。", q_en: "What fraction of the original nuclei remains?", q_zh: "剩下原來原子核的多少分之一？", 
+                        ans: 2, opts_en: ["1/4", "1/8", "1/16", "1/32"], opts_zh: ["1/4", "1/8", "1/16", "1/32"], 
+                        hint_en: "(1/2)⁴ = 1/16.", hint_zh: "(1/2)⁴ = 1/16。"
+                    },
+                    {
+                        f: "Count = Rate &times; t", cond_en: "Count rate is doubled, measuring time is halved.", cond_zh: "計數率翻倍，測量時間減半。", q_en: "What happens to the total Count?", q_zh: "總計數會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Count = (2×Rate) × (0.5×t). 2 × 0.5 = 1. They cancel out.", hint_zh: "計數 = (2×率) × (0.5×t)。2 × 0.5 = 1。它們抵消了。"
+                    }
+                ]
+            },
+            {
+                id: "boss", icon: "🐉", color: "bg-slate-800", border: "border-slate-400", hover: "hover:bg-slate-700", text: "text-slate-100",
+                title_en: "Final Boss: Mixed Traps", title_zh: "最終魔王：綜合陷阱",
+                questions: [
+                    {
+                        f: "KE = &frac12;mv<sup>2</sup>", cond_en: "Mass (m) doubles, velocity (v) doubles.", cond_zh: "質量 (m) 翻倍，速度 (v) 翻倍。", q_en: "What happens to Kinetic Energy?", q_zh: "動能會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_EXT.en, opts_zh: OPTS_EXT.zh, 
+                        hint_en: "KE = 0.5 × (2m) × (2v)². 2 × 4 = 8. It increases by x8.", hint_zh: "KE = 0.5 × (2m) × (2v)²。2 × 4 = 8。它增加了 8 倍。"
+                    },
+                    {
+                        f: "R = &rho;l / (&pi;r<sup>2</sup>)", cond_en: "Length (l) doubles, radius (r) doubles.", cond_zh: "長度 (l) 翻倍，半徑 (r) 翻倍。", q_en: "What happens to Resistance (R)?", q_zh: "電阻 (R) 會發生什麼變化？", 
+                        ans: 1, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Numerator is x2. Denominator is x(2²) = x4. 2/4 = 1/2.", hint_zh: "分子是 x2。分母是 x(2²) = x4。2/4 = 1/2。"
+                    },
+                    {
+                        f: "P = I<sup>2</sup>R", cond_en: "Current (I) halves, Resistance (R) quadruples (x4).", cond_zh: "電流 (I) 減半，電阻 (R) 變為四倍 (x4)。", q_en: "What happens to Power (P)?", q_zh: "功率 (P) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "P = (0.5)² × 4 = 0.25 × 4 = 1. It stays the same.", hint_zh: "P = (0.5)² × 4 = 0.25 × 4 = 1。它保持不變。"
+                    },
+                    {
+                        f: "F = m(v-u) / t", cond_en: "Change in velocity (v-u) doubles, time (t) halves.", cond_zh: "速度變化 (v-u) 翻倍，時間 (t) 減半。", q_en: "What happens to Force (F)?", q_zh: "力 (F) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Numerator is x2. Denominator is ÷2. 2 / 0.5 = 4.", hint_zh: "分子是 x2。分母是 ÷2。2 / 0.5 = 4。"
+                    },
+                    {
+                        f: "s = &frac12;at<sup>2</sup>", cond_en: "Acceleration (a) doubles, time (t) doubles.", cond_zh: "加速度 (a) 翻倍，時間 (t) 翻倍。", q_en: "What happens to Displacement (s)?", q_zh: "位移 (s) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_EXT.en, opts_zh: OPTS_EXT.zh, 
+                        hint_en: "s = 0.5 × (2a) × (2t)². 2 × 4 = 8.", hint_zh: "s = 0.5 × (2a) × (2t)²。2 × 4 = 8。"
+                    },
+                    {
+                        f: "&Delta;y = &lambda;D / a", cond_en: "Wavelength (&lambda;) doubles, slit width (a) halves.", cond_zh: "波長 (&lambda;) 翻倍，狹縫寬度 (a) 減半。", q_en: "What happens to fringe separation (&Delta;y)?", q_zh: "條紋間距 (&Delta;y) 會發生什麼變化？", 
+                        ans: 2, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "Numerator is x2. Denominator is ÷2. 2 / 0.5 = 4.", hint_zh: "分子是 x2。分母是 ÷2。2 / 0.5 = 4。"
+                    },
+                    {
+                        f: "V<sub>p</sub>I<sub>p</sub> = V<sub>s</sub>I<sub>s</sub>", cond_en: "Secondary voltage (V<sub>s</sub>) is stepped up by x4.", cond_zh: "次級電壓 (V<sub>s</sub>) 升壓至四倍 (x4)。", q_en: "What happens to Secondary Current (I<sub>s</sub>)?", q_zh: "次級電流 (I<sub>s</sub>) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_SQ.en, opts_zh: OPTS_SQ.zh, 
+                        hint_en: "Assuming ideal (VpIp is constant). If Vs is x4, Is must be ÷4.", hint_zh: "假設為理想狀態（VpIp 恆定）。如果 Vs 是 x4，Is 必須是 ÷4。"
+                    },
+                    {
+                        f: "P = V<sup>2</sup> / R", cond_en: "Voltage (V) is halved.", cond_zh: "電壓 (V) 減半。", q_en: "What happens to Power (P)?", q_zh: "功率 (P) 會發生什麼變化？", 
+                        ans: 0, opts_en: OPTS_SQ.en, opts_zh: OPTS_SQ.zh, 
+                        hint_en: "P is proportional to V². (0.5)² = 0.25 (Quarters).", hint_zh: "P 與 V² 成正比。(0.5)² = 0.25 (四分之一)。"
+                    },
+                    {
+                        f: "pV / T = constant", cond_en: "Pressure (p) doubles, Temp (T) doubles.", cond_zh: "壓強 (p) 翻倍，溫度 (T) 翻倍。", q_en: "What happens to Volume (V)?", q_zh: "體積 (V) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "If numerator gets x2 and denominator gets x2, they cancel out. V stays the same.", hint_zh: "如果分子是 x2，分母也是 x2，它們會抵消。V 保持不變。"
+                    },
+                    {
+                        f: "v = f&lambda;", cond_en: "Wave enters a new medium and its speed (v) doubles.", cond_zh: "波進入新介質，其速率 (v) 翻倍。", q_en: "What happens to Frequency (f)?", q_zh: "頻率 (f) 會發生什麼變化？", 
+                        ans: 3, opts_en: OPTS_STD.en, opts_zh: OPTS_STD.zh, 
+                        hint_en: "TRAP! Frequency NEVER changes across boundaries. (Wavelength λ doubles instead).", hint_zh: "陷阱！跨越邊界時，頻率永遠不會改變。（反而是波長 λ 翻倍）。"
+                    }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeBookIndex = -1;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const selScreen = document.getElementById('selection-screen');
+        const gameArea = document.getElementById('game-area');
+        const roundScreen = document.getElementById('round-screen');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const targetFormula = document.getElementById('target-formula');
+        const targetCondition = document.getElementById('target-condition');
+        const targetQuestionText = document.getElementById('target-question');
+        const timerDisplay = document.getElementById('timer-display');
+        const roundTimeDisplay = document.getElementById('round-time');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            return (elapsed / 1000).toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility logic
+            if (activeBookIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            document.getElementById('ui-subtitle').textContent = activeBookIndex === -1 ? t.subtitle : 
+                (currentLang === 'en' ? booksData[activeBookIndex].title_en : booksData[activeBookIndex].title_zh);
+            
+            document.getElementById('ui-select-prompt').textContent = t.selectPrompt;
+            document.getElementById('ui-lbl-formula').textContent = t.lblFormula;
+            document.getElementById('ui-lbl-whatif').textContent = t.lblWhatIf;
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-menu').textContent = t.btnMenu;
+
+            // Render Book Selection if visible
+            if (!selScreen.classList.contains('hidden')) {
+                renderBookSelection();
+            }
+
+            // Render Game Area Text if visible
+            if (!gameArea.classList.contains('hidden')) {
+                const book = booksData[activeBookIndex];
+                const q = book.questions[currentQuestionIndex];
+                const totalQ = book.questions.length;
+                
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                targetFormula.innerHTML = q.f;
+                targetCondition.innerHTML = currentLang === 'en' ? q.cond_en : q.cond_zh;
+                targetQuestionText.innerHTML = currentLang === 'en' ? q.q_en : q.q_zh;
+
+                // Update Options Text without rebuilding buttons
+                const optButtons = optionsContainer.children;
+                const opts = currentLang === 'en' ? q.opts_en : q.opts_zh;
+                if (optButtons.length > 0 && !isAnswered) {
+                    for(let i=0; i<optButtons.length; i++){
+                        optButtons[i].textContent = opts[i];
+                    }
+                }
+
+                // Next or Submit Button Text Update
+                if (isAnswered && currentQuestionIndex + 1 === totalQ) {
+                    nextBtn.textContent = t.btnFinish;
+                } else {
+                    nextBtn.textContent = t.btnNext;
+                }
+
+                // Update Feedback text if showing hint
+                if (!feedbackBox.classList.contains('hidden') && !isAnswered) {
+                     if(feedbackBox.classList.contains('bg-red-100')){
+                        let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                        showFeedback(`${t.msgIncorrect} <br><span class="text-sm font-normal block mt-2">${t.hintPrefix} ${hint}</span>`, "bg-red-100 text-red-700 border-2 border-red-300");
+                     } else {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                     }
+                }
+            }
+
+            // Render Round End Text
+            if (!roundScreen.classList.contains('hidden') && activeBookIndex !== -1) {
+                const totalQ = booksData[activeBookIndex].questions.length;
+                let scoreText = t.roundScore.replace('{score}', score).replace('{total}', totalQ);
+                document.getElementById('round-score').innerHTML = scoreText;
+                
+                // If the game just ended, the roundTimeDisplay has a data attribute with the final time
+                if (roundTimeDisplay.dataset.time) {
+                    roundTimeDisplay.textContent = t.timeTaken.replace('{time}', roundTimeDisplay.dataset.time);
+                }
+            }
+        }
+
+        function renderBookSelection() {
+            const container = document.getElementById('book-buttons-container');
+            container.innerHTML = '';
+            
+            booksData.forEach((book, index) => {
+                const title = currentLang === 'en' ? book.title_en : book.title_zh;
+                const textColor = book.id === 'boss' ? 'text-white' : book.text;
+                const borderHover = `${book.border} ${book.hover}`;
+
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${borderHover} transition-all transform hover:-translate-y-1 text-left ${book.id === 'boss' ? book.color : 'bg-white'}`;
+                btn.onclick = () => startBook(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${book.icon}</span>
+                    <span class="text-xl font-bold ${textColor}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function startBook(index) {
+            activeBookIndex = index;
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            const book = booksData[index];
+            headerBg.className = `${book.color} text-white p-6 text-center relative transition-colors duration-500 shrink-0`;
+            
+            selScreen.classList.add('hidden');
+            roundScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            updateUI();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            
+            const book = booksData[activeBookIndex];
+            const q = book.questions[currentQuestionIndex];
+            const opts = currentLang === 'en' ? q.opts_en : q.opts_zh;
+
+            targetFormula.innerHTML = q.f;
+            targetCondition.innerHTML = currentLang === 'en' ? q.cond_en : q.cond_zh;
+            targetQuestionText.innerHTML = currentLang === 'en' ? q.q_en : q.q_zh;
+
+            optionsContainer.innerHTML = '';
+            opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option bg-white text-emerald-700 border-2 border-emerald-200 font-bold py-4 px-2 rounded-xl text-lg hover:bg-emerald-50 shadow-sm";
+                btn.textContent = optText;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            // Pop animation
+            const setupBox = document.getElementById('target-formula').parentElement.parentElement;
+            setupBox.classList.remove('pop');
+            void setupBox.offsetWidth; 
+            setupBox.classList.add('pop');
+            
+            updateUI();
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return; // Prevent double clicking after correct answer
+
+            const book = booksData[activeBookIndex];
+            const q = book.questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+            const totalQ = book.questions.length;
+
+            if (selectedIndex === q.ans) {
+                // Correct
+                isAnswered = true;
+                score++;
+                btnElement.classList.remove('bg-white', 'border-emerald-200', 'text-emerald-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                nextBtn.classList.remove('hidden');
+                nextBtn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                
+                // Stop timer immediately upon correct answer for fair competition
+                if (currentQuestionIndex + 1 === totalQ) {
+                    let finalTime = stopTimer();
+                    roundTimeDisplay.dataset.time = finalTime; // Store it so language toggle works
+                }
+                
+                updateUI(); // Calls updateUI to flip the nextBtn text if it's the final question
+                
+            } else {
+                // Incorrect
+                btnElement.classList.add('shake');
+                btnElement.classList.remove('bg-white', 'border-emerald-200');
+                btnElement.classList.add('bg-red-100', 'border-red-300', 'text-red-700');
+                setTimeout(() => {
+                    btnElement.classList.remove('shake');
+                    btnElement.classList.remove('bg-red-100', 'border-red-300', 'text-red-700');
+                    btnElement.classList.add('bg-white', 'border-emerald-200', 'text-emerald-700');
+                }, 800);
+                
+                let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><span class="text-sm font-normal block mt-2">${t.hintPrefix} ${hint}</span>`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-4 p-4 rounded-xl text-base sm:text-lg font-bold pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const book = booksData[activeBookIndex];
+            currentQuestionIndex++;
+            if (currentQuestionIndex < book.questions.length) {
+                loadQuestion();
+            } else {
+                endBook();
+            }
+        }
+
+        function endBook() {
+            gameArea.classList.add('hidden');
+            roundScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            stopTimer(); // Just in case they back out during the game
+            activeBookIndex = -1;
+            headerBg.className = `bg-emerald-600 text-white p-6 text-center relative transition-colors duration-500 shrink-0`;
+            roundScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            selScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Initialize UI Instantly
+        updateUI();
+        renderBookSelection();
+
+    </script>
+</body>
+</html>

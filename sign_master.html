@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: The Sign Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .btn-option { transition: all 0.2s ease-in-out; }
+        .btn-option:active { transform: scale(0.95); }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .math-text { font-family: 'Times New Roman', serif; font-style: italic; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-rose-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-rose-700 border-2 border-rose-300 hover:bg-rose-100 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-rose-700 border-2 border-rose-300 hover:bg-rose-100 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-rose-200 mt-12 sm:mt-0 flex flex-col max-h-[95vh]">
+        
+        <!-- Header -->
+        <div class="bg-rose-600 text-white p-6 text-center relative transition-colors duration-500 shrink-0" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">➕ The Sign Master ➖</h1>
+            <p class="text-rose-100 text-lg font-bold" id="ui-subtitle">Skill 8: Vectors & Conventions</p>
+        </div>
+
+        <!-- Scrollable Content Area -->
+        <div class="overflow-y-auto flex-grow">
+            <!-- CATEGORY SCREEN -->
+            <div id="category-screen" class="p-6 pop">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-prompt">Select a Mission:</h2>
+                <div class="space-y-3" id="category-buttons-container">
+                    <!-- Buttons injected via JS -->
+                </div>
+            </div>
+
+            <!-- GAME AREA SCREEN -->
+            <div class="p-6 text-center pop hidden" id="game-area">
+                
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-500 font-bold" id="question-counter">Case 1 / 10</span>
+                    <div class="flex gap-2">
+                        <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                            ⏱️ 0.0s
+                        </div>
+                        <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                            Score: 0 ⭐
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Problem Setup -->
+                <div class="bg-rose-50 rounded-xl border-2 border-rose-200 p-5 mb-6 shadow-inner text-left">
+                    <div class="mb-3 border-b-2 border-rose-200 pb-3">
+                        <span class="text-xs text-rose-500 font-black uppercase tracking-wider bg-white px-2 py-1 rounded border border-rose-200" id="ui-lbl-convention">Rule: Up is Positive (+)</span>
+                    </div>
+                    <div class="text-xl font-bold text-gray-800 leading-snug" id="target-scenario">
+                        A ball is dropped from a cliff.
+                    </div>
+                    <div class="mt-4 pt-3 border-t-2 border-dashed border-rose-300">
+                        <span class="text-gray-600 font-bold text-lg" id="ui-lbl-question">What is the sign of:</span>
+                        <span class="text-2xl text-rose-700 math-text ml-2" id="target-variable">u</span>
+                    </div>
+                </div>
+
+                <!-- Options Grid (3 Choices) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" id="options-container">
+                    <!-- Option Buttons injected via JS -->
+                </div>
+
+                <!-- Next Button -->
+                <button id="next-btn" onclick="nextQuestion()" 
+                    class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 mt-4">
+                    Next Case ➡️
+                </button>
+
+                <!-- Feedback Message -->
+                <div id="feedback-box" class="mt-4 p-4 rounded-xl hidden text-base sm:text-lg font-bold text-left">
+                    <!-- Feedback text goes here -->
+                </div>
+            </div>
+
+            <!-- ROUND COMPLETE SCREEN -->
+            <div id="result-screen" class="p-8 text-center hidden pop">
+                <div class="text-6xl mb-4">🏆</div>
+                <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Signs Mastered!</h2>
+                <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/10.</p>
+                <div class="bg-blue-50 text-blue-700 font-black text-2xl py-3 rounded-xl mb-6 border-2 border-blue-200" id="round-time">
+                    ⏱️ Time: 0.0s
+                </div>
+                
+                <div class="space-y-3">
+                    <button onclick="goHome()" id="ui-btn-menu"
+                        class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                        Choose Another Mission 📚
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Bilingual Dictionary
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "➕ The Sign Master ➖",
+                subtitle: "Skill 8: Vectors & Conventions",
+                selectPrompt: "Select a Mission:",
+                questionPrefix: "Case",
+                scorePrefix: "Score:",
+                lblQuestion: "What is the sign of:",
+                btnNext: "Next Case ➡️",
+                btnFinish: "Finish Mission 🏁",
+                btnHome: "Home",
+                msgCorrect: "Perfect! 🎉",
+                msgIncorrect: "Oops! Watch the direction carefully.",
+                solPrefix: "💡 <b>Master's Hint:</b><br>",
+                roundComplete: "Signs Mastered!",
+                roundScore: "You scored <b>{score}/{total}</b>.",
+                timeTaken: "⏱️ Time Taken: {time}s",
+                btnMenu: "Choose Another Mission 📚",
+                optPos: "Positive (+)",
+                optNeg: "Negative (-)",
+                optZero: "Zero (0)"
+            },
+            zh: {
+                langBtn: "English",
+                title: "➕ 符號大師 ➖",
+                subtitle: "技能 8：向量與正負約定",
+                selectPrompt: "請選擇一個任務：",
+                questionPrefix: "案件",
+                scorePrefix: "分數:",
+                lblQuestion: "以下變量的正負號是什麼：",
+                btnNext: "下一題 ➡️",
+                btnFinish: "完成任務 🏁",
+                btnHome: "主目錄",
+                msgCorrect: "完美！🎉",
+                msgIncorrect: "哎呀！請仔細觀察方向。",
+                solPrefix: "💡 <b>大師提示：</b><br>",
+                roundComplete: "正負號大師！",
+                roundScore: "你在本任務獲得 <b>{score}/{total}</b> 分。",
+                timeTaken: "⏱️ 耗時：{time}秒",
+                btnMenu: "選擇其他任務 📚",
+                optPos: "正值 (+)",
+                optNeg: "負值 (-)",
+                optZero: "零 (0)"
+            }
+        };
+
+        // Standard Options: 0=Positive, 1=Negative, 2=Zero
+        const POS = 0; const NEG = 1; const ZERO = 2;
+
+        // Category Data (10 cases per category)
+        const gameData = [
+            {
+                id: "cat1", icon: "⬆️", color: "bg-red-500", border: "border-red-200", hover: "hover:bg-red-50", text: "text-red-700",
+                title_en: "1: Vertical Motion", title_zh: "1：垂直運動",
+                rule_en: "Rule: Up is Positive (+)", rule_zh: "規則：向上為正 (+)",
+                questions: [
+                    { q_en: "A ball is dropped from a cliff.", q_zh: "一個球從懸崖上被釋放 (dropped)。", v: "Initial Velocity (u)", ans: ZERO, hint_en: "'Dropped' means it starts from rest. Zero has no sign.", hint_zh: "「釋放」代表它從靜止開始。零沒有正負號。" },
+                    { q_en: "A ball is thrown straight upwards.", q_zh: "一個球被垂直向上拋出。", v: "Initial Velocity (u)", ans: POS, hint_en: "It is moving UP, matching our positive direction.", hint_zh: "它正在向上移動，符合我們設定的正方向。" },
+                    { q_en: "A ball is falling downwards.", q_zh: "一個球正在向下墜落。", v: "Velocity (v)", ans: NEG, hint_en: "It is moving DOWN, which is opposite to our positive direction.", hint_zh: "它正在向下移動，與我們的正方向相反。" },
+                    { q_en: "A ball is thrown upwards.", q_zh: "一個球被向上拋出。", v: "Acceleration (a)", ans: NEG, hint_en: "Gravity ALWAYS pulls downwards, regardless of which way the ball is moving.", hint_zh: "無論球往哪個方向移動，重力永遠向下拉。" },
+                    { q_en: "A ball is dropped from rest.", q_zh: "一個球從靜止釋放。", v: "Acceleration (a)", ans: NEG, hint_en: "Gravity still pulls downwards!", hint_zh: "重力依然向下拉！" },
+                    { q_en: "A ball reaches its maximum height.", q_zh: "一個球到達其最高點。", v: "Velocity (v)", ans: ZERO, hint_en: "It stops for a split second at the very top before falling.", hint_zh: "在墜落前，它會在最高點停頓一瞬間。" },
+                    { q_en: "A ball reaches its maximum height.", q_zh: "一個球到達其最高點。", v: "Acceleration (a)", ans: NEG, hint_en: "TRAP! Gravity never stops acting, even when v=0. It still pulls down.", hint_zh: "陷阱！即使 v=0，重力也從未停止作用。它依然向下拉。" },
+                    { q_en: "A ball is thrown up from the ground and caught exactly at the ground.", q_zh: "一個球從地面向上拋出，並在地面上被接住。", v: "Displacement (s)", ans: ZERO, hint_en: "Start and end positions are exactly the same.", hint_zh: "起始位置和最終位置完全相同。" },
+                    { q_en: "A stone is thrown upwards from a 10m cliff and lands on the ground below.", q_zh: "一塊石頭從 10m 的懸崖向上拋出，並落在下方的地面上。", v: "Overall Displacement (s)", ans: NEG, hint_en: "The final position is lower than the starting position.", hint_zh: "最終位置低於起始位置。" },
+                    { q_en: "A rocket fires its engines and accelerates upwards into the sky.", q_zh: "火箭啟動引擎並向上方天空加速。", v: "Acceleration (a)", ans: POS, hint_en: "The net force is UPWARDS, so acceleration is UP.", hint_zh: "淨力是向上的，所以加速度是向上的。" }
+                ]
+            },
+            {
+                id: "cat2", icon: "🚗", color: "bg-blue-600", border: "border-blue-200", hover: "hover:bg-blue-50", text: "text-blue-700",
+                title_en: "2: Horizontal Motion", title_zh: "2：水平運動",
+                rule_en: "Rule: Forward / Right is Positive (+)", rule_zh: "規則：向前 / 向右為正 (+)",
+                questions: [
+                    { q_en: "A car moves forward on a highway.", q_zh: "一輛汽車在公路上向前行駛。", v: "Velocity (v)", ans: POS, hint_en: "Moving forward matches the positive convention.", hint_zh: "向前移動符合正方向的約定。" },
+                    { q_en: "A car reverses into a parking spot.", q_zh: "一輛汽車倒車進入停車位。", v: "Velocity (v)", ans: NEG, hint_en: "Reversing is moving backward (opposite to positive).", hint_zh: "倒車是向後移動（與正方向相反）。" },
+                    { q_en: "A car moving forward hits the brakes.", q_zh: "一輛向前行駛的汽車踩下煞車。", v: "Acceleration (a)", ans: NEG, hint_en: "To slow down a forward-moving car, the acceleration must push BACKWARDS.", hint_zh: "要使向前行駛的汽車減速，加速度必須向後推。" },
+                    { q_en: "A car accelerates from rest to go forward.", q_zh: "一輛汽車從靜止開始向前加速。", v: "Acceleration (a)", ans: POS, hint_en: "Speeding up in the positive direction requires positive acceleration.", hint_zh: "在正方向上加速需要正的加速度。" },
+                    { q_en: "A car reverses and then hits the brakes to stop.", q_zh: "一輛汽車倒車，然後踩煞車停下。", v: "Acceleration (a)", ans: POS, hint_en: "TRAP! It's moving (-), but slowing down. To slow down a (-) velocity, you need a (+) acceleration to push against it.", hint_zh: "陷阱！它正向負 (-) 移動並減速。要減慢負 (-) 速度，你需要正 (+) 的加速度來抵抗它。" },
+                    { q_en: "A car moves forward at a constant speed of 20 m/s.", q_zh: "一輛汽車以 20 m/s 的恆定速率向前行駛。", v: "Acceleration (a)", ans: ZERO, hint_en: "Constant speed means velocity is not changing.", hint_zh: "恆定速率意味著速度沒有改變。" },
+                    { q_en: "A runner moves to the left at 5 m/s.", q_zh: "一名跑步者以 5 m/s 向左跑。", v: "Velocity (v)", ans: NEG, hint_en: "Left is opposite to Right.", hint_zh: "左與右相反。" },
+                    { q_en: "A runner moving to the left speeds up.", q_zh: "一名向左跑的跑步者正在加速。", v: "Acceleration (a)", ans: NEG, hint_en: "Speeding up in the negative direction requires negative acceleration.", hint_zh: "在負方向上加速需要負的加速度。" },
+                    { q_en: "A box is sliding to the right. Friction acts on it.", q_zh: "一個盒子向右滑動。摩擦力作用在它身上。", v: "Friction Force (f)", ans: NEG, hint_en: "Friction always opposes motion. If motion is right (+), friction is left (-).", hint_zh: "摩擦力總是阻礙運動。如果運動向右 (+)，摩擦力就向左 (-)。" },
+                    { q_en: "A box is pushed to the right, but it is too heavy and does not move.", q_zh: "一個盒子被向右推，但它太重了沒有移動。", v: "Net Force (F_net)", ans: ZERO, hint_en: "If it does not move (acceleration is 0), Net Force must be 0.", hint_zh: "如果它沒有移動（加速度為 0），淨力必須為 0。" }
+                ]
+            },
+            {
+                id: "cat3", icon: "🎾", color: "bg-emerald-600", border: "border-emerald-200", hover: "hover:bg-emerald-50", text: "text-emerald-700",
+                title_en: "3: Momentum & Rebounds", title_zh: "3：動量與反彈",
+                rule_en: "Rule: Initial Direction is Positive (+)", rule_zh: "規則：初始方向為正 (+)",
+                questions: [
+                    { q_en: "A tennis ball is hit forward at 30 m/s.", q_zh: "一個網球以 30 m/s 的速度向前擊出。", v: "Initial Momentum (p)", ans: POS, hint_en: "It's moving in the initial direction.", hint_zh: "它在初始方向上移動。" },
+                    { q_en: "The ball hits a wall and bounces straight back.", q_zh: "球擊中牆壁並直接反彈回來。", v: "Final Velocity (v)", ans: NEG, hint_en: "Bouncing back means moving opposite to the initial direction.", hint_zh: "反彈意味著向與初始方向相反的方向移動。" },
+                    { q_en: "The ball bounces off the wall.", q_zh: "球從牆上反彈。", v: "Change in Velocity (v - u)", ans: NEG, hint_en: "Final (Negative) minus Initial (Positive) = A larger Negative number!", hint_zh: "最終 (負) 減去 初始 (正) = 一個更大的負數！" },
+                    { q_en: "A bullet gets stuck in a wooden block and they move forward together.", q_zh: "子彈卡在木塊中，它們一起向前移動。", v: "Final Velocity (v)", ans: POS, hint_en: "They continue moving in the bullet's original direction.", hint_zh: "它們繼續沿著子彈的原始方向移動。" },
+                    { q_en: "An astronaut floating in space throws a heavy tool forward.", q_zh: "漂浮在太空中的太空人向前扔出一件重工具。", v: "Astronaut's Recoil Velocity", ans: NEG, hint_en: "Conservation of Momentum! The astronaut must move backward to cancel the tool's forward momentum.", hint_zh: "動量守恆！太空人必須向後移動以抵消工具向前的動量。" },
+                    { q_en: "Two ice skaters initially at rest push off each other.", q_zh: "兩名最初靜止的溜冰者互相推開。", v: "Total Initial Momentum", ans: ZERO, hint_en: "Both are at rest before the push.", hint_zh: "在推開之前，兩者都是靜止的。" },
+                    { q_en: "(Rule change: Down is +). A ball is dropped, hits the floor, and bounces UP.", q_zh: "(規則更改：向下為 +)。一個球被釋放，擊中地板，然後向上反彈。", v: "Bounce Velocity (v)", ans: NEG, hint_en: "If Down is (+), then bouncing UP must be (-).", hint_zh: "如果向下為 (+)，那麼向上反彈必然是 (-)。" },
+                    { q_en: "A car crashes into a wall and comes to a complete stop.", q_zh: "一輛汽車撞上牆壁並完全停下。", v: "Impulse on the car (Δp)", ans: NEG, hint_en: "Impulse = Final p (0) - Initial p (+). The wall pushed BACKWARDS on the car.", hint_zh: "衝量 = 最終 p (0) - 初始 p (+)。牆壁向後推汽車。" },
+                    { q_en: "A rocket fires gas exhaust backwards to move forward.", q_zh: "火箭向後噴射廢氣以向前移動。", v: "Momentum of the gas", ans: NEG, hint_en: "The gas moves opposite to the intended motion.", hint_zh: "氣體的運動方向與預期運動方向相反。" },
+                    { q_en: "Two clay balls of equal mass and equal speed collide head-on and stick.", q_zh: "兩個質量相等、速率相等的黏土球正面相撞並黏在一起。", v: "Final Velocity (v)", ans: ZERO, hint_en: "Their momenta perfectly cancel each other out: (+p) + (-p) = 0.", hint_zh: "它們的動量完美地互相抵消：(+p) + (-p) = 0。" }
+                ]
+            },
+            {
+                id: "cat4", icon: "👓", color: "bg-teal-600", border: "border-teal-200", hover: "hover:bg-teal-50", text: "text-teal-700",
+                title_en: "4: Optics & Lenses", title_zh: "4：光學與透鏡",
+                rule_en: "Rule: Real-is-Positive Convention", rule_zh: "規則：實像為正約定 (Real-is-Positive)",
+                questions: [
+                    { q_en: "A convex lens forms a sharp image on a screen.", q_zh: "凸透鏡在屏幕上形成清晰的影像。", v: "Image Distance (v)", ans: POS, hint_en: "Images on a screen are REAL. Real is positive.", hint_zh: "屏幕上的影像是實像。實像為正。" },
+                    { q_en: "A magnifying glass forms an upright, enlarged image.", q_zh: "放大鏡形成一個正立、放大的影像。", v: "Image Distance (v)", ans: NEG, hint_en: "Upright images are VIRTUAL. Virtual is negative.", hint_zh: "正立影像是虛像。虛像為負。" },
+                    { q_en: "A lens causes parallel light rays to converge to a point.", q_zh: "透鏡使平行的光線會聚於一點。", v: "Focal Length (f)", ans: POS, hint_en: "Converging lenses (Convex) have REAL focal points (+).", hint_zh: "會聚透鏡（凸透鏡）具有真實的焦點 (+)。" },
+                    { q_en: "A lens causes parallel light rays to spread out (diverge).", q_zh: "透鏡使平行的光線散開（發散）。", v: "Focal Length (f)", ans: NEG, hint_en: "Diverging lenses (Concave) have VIRTUAL focal points (-).", hint_zh: "發散透鏡（凹透鏡）具有虛擬的焦點 (-)。" },
+                    { q_en: "An object is placed in front of a lens.", q_zh: "將物體放置在透鏡前面。", v: "Object Distance (u)", ans: POS, hint_en: "Real objects always have a positive object distance.", hint_zh: "真實物體的物距始終為正。" },
+                    { q_en: "An image is formed on the SAME side of the lens as the object.", q_zh: "影像形成於透鏡與物體相同的一側。", v: "Image Distance (v)", ans: NEG, hint_en: "Light normally passes through a lens. If it's on the same side, it's VIRTUAL (-).", hint_zh: "光線通常會穿過透鏡。如果它在同一側，那就是虛像 (-)。" },
+                    { q_en: "A concave (diverging) lens forms an image.", q_zh: "凹透鏡（發散透鏡）形成一個影像。", v: "Image Distance (v)", ans: NEG, hint_en: "Concave lenses ALWAYS form virtual images (-).", hint_zh: "凹透鏡總是形成虛像 (-)。" },
+                    { q_en: "A convex lens is used. The object is placed at u < f.", q_zh: "使用凸透鏡。物體放置在 u < f 的位置。", v: "Image Distance (v)", ans: NEG, hint_en: "Inside the focal length, it acts as a magnifying glass (virtual image).", hint_zh: "在焦距內，它充當放大鏡（虛像）。" },
+                    { q_en: "A distant star is viewed through a telescope objective lens.", q_zh: "透過望遠鏡物鏡觀看遙遠的恆星。", v: "Image Distance (v)", ans: POS, hint_en: "The image forms at the focal point on the other side. It is REAL (+).", hint_zh: "影像形成於另一側的焦點上。它是實像 (+)。" },
+                    { q_en: "A lens is used to correct myopia (short-sightedness).", q_zh: "使用透鏡來矯正近視。", v: "Power of Lens (P = 1/f)", ans: NEG, hint_en: "Myopia requires a Concave (diverging) lens. Since f is negative, Power is negative.", hint_zh: "近視需要凹透鏡（發散透鏡）。由於 f 為負，因此透鏡度數為負。" }
+                ]
+            },
+            {
+                id: "boss", icon: "🐉", color: "bg-slate-800", border: "border-slate-400", hover: "hover:bg-slate-700", text: "text-slate-100",
+                title_en: "Final Boss: Mixed Traps", title_zh: "最終魔王：綜合陷阱",
+                rule_en: "Rule: Apply standard conventions", rule_zh: "規則：應用標準物理約定",
+                questions: [
+                    { q_en: "A lift accelerates upwards. (Up is +)", q_zh: "升降機向上加速。(向上為 +)", v: "Net Force (F_net)", ans: POS, hint_en: "Acceleration is upwards, so Newton's 2nd Law says Net Force is upwards.", hint_zh: "加速度向上，因此根據牛頓第二定律，淨力也是向上的。" },
+                    { q_en: "A box slides across a rough floor.", q_zh: "一個盒子在粗糙的地板上滑動。", v: "Work Done by Friction", ans: NEG, hint_en: "Friction acts opposite to displacement. W = Fs cos(180) = -Fs.", hint_zh: "摩擦力與位移相反。W = Fs cos(180) = -Fs。" },
+                    { q_en: "A ball is thrown up and caught at the exact same spot.", q_zh: "一個球被向上拋出，並在完全相同的位置被接住。", v: "Work Done by Gravity", ans: ZERO, hint_en: "Overall displacement is 0. So Work = Force × 0 = 0.", hint_zh: "整體位移為 0。因此作功 = 力 × 0 = 0。" },
+                    { q_en: "A car reverses at a constant speed of 5 m/s.", q_zh: "一輛汽車以 5 m/s 的恆定速率倒車。", v: "Acceleration (a)", ans: ZERO, hint_en: "Constant speed means velocity is not changing.", hint_zh: "恆定速率意味著速度沒有改變。" },
+                    { q_en: "A 5kg box rests on a table.", q_zh: "一個 5kg 的盒子靜止放在桌面上。", v: "Net Force (F_net)", ans: ZERO, hint_en: "It is not accelerating. Upward normal force cancels downward gravity perfectly.", hint_zh: "它沒有加速。向上的法向力完美地抵消了向下的重力。" },
+                    { q_en: "A diverging lens forms an image.", q_zh: "發散透鏡形成一個影像。", v: "Focal Length (f)", ans: NEG, hint_en: "Diverging = Concave = Virtual Focal Point (-).", hint_zh: "發散 = 凹透鏡 = 虛擬焦點 (-)。" },
+                    { q_en: "A ball reaches its peak height in the air. (Up is +)", q_zh: "一個球在空中達到其最高點。(向上為 +)", v: "Acceleration (a)", ans: NEG, hint_en: "Gravity never takes a break! It always pulls down.", hint_zh: "重力從不休息！它總是向下拉。" },
+                    { q_en: "A car moves to the right but is slowing down. (Right is +)", q_zh: "汽車向右行駛但正在減速。(向右為 +)", v: "Net Force (F_net)", ans: NEG, hint_en: "Slowing down means acceleration is opposite to motion (left). Force follows acceleration.", hint_zh: "減速代表加速度與運動方向相反（向左）。力跟隨加速度方向。" },
+                    { q_en: "Two identical cars crash head-on at the same speed and stick together.", q_zh: "兩輛完全相同的汽車以相同速率正面相撞並黏在一起。", v: "Total Momentum", ans: ZERO, hint_en: "They cancel each other out completely.", hint_zh: "它們完全抵消了彼此的動量。" },
+                    { q_en: "A stone is thrown DOWNWARDS from a cliff. (Up is +)", q_zh: "一塊石頭從懸崖向下拋出。(向上為 +)", v: "Initial Velocity (u)", ans: NEG, hint_en: "It is initially moving DOWN, which is opposite to the positive UP direction.", hint_zh: "它最初正在向下移動，與正方向向上相反。" }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeCategoryIndex = -1;
+        let currentQuestionIndex = -1;
+        let score = 0;
+        let isAnswered = false;
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const categoryScreen = document.getElementById('category-screen');
+        const gameArea = document.getElementById('game-area');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const targetScenario = document.getElementById('target-scenario');
+        const targetVariable = document.getElementById('target-variable');
+        const optionsContainer = document.getElementById('options-container');
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const timerDisplay = document.getElementById('timer-display');
+        const roundTimeDisplay = document.getElementById('round-time');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            return (elapsed / 1000).toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility
+            if (activeCategoryIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            // Subtitle
+            if (activeCategoryIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = t.subtitle;
+            } else if (currentQuestionIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+            } else {
+                let catTitle = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+                let caseTitle = currentLang === 'en' ? `Case ${currentQuestionIndex + 1}` : `案件 ${currentQuestionIndex + 1}`;
+                document.getElementById('ui-subtitle').textContent = `${catTitle} - ${caseTitle}`;
+            }
+            
+            // Screens text
+            document.getElementById('ui-select-prompt').textContent = t.selectPrompt;
+            document.getElementById('ui-lbl-question').textContent = t.lblQuestion;
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-menu').textContent = t.btnMenu;
+
+            if (!categoryScreen.classList.contains('hidden')) renderCategories();
+
+            if (!gameArea.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+
+                const cat = gameData[activeCategoryIndex];
+                const q = cat.questions[currentQuestionIndex];
+                
+                document.getElementById('ui-lbl-convention').textContent = currentLang === 'en' ? cat.rule_en : cat.rule_zh;
+                targetScenario.textContent = currentLang === 'en' ? q.q_en : q.q_zh;
+                targetVariable.textContent = q.v;
+
+                // Update Options Language if not answered
+                if (!isAnswered) {
+                    const opts = [t.optPos, t.optNeg, t.optZero];
+                    const btns = optionsContainer.children;
+                    for (let i = 0; i < btns.length; i++) {
+                        btns[i].textContent = opts[i];
+                    }
+                }
+
+                // Update Next Button
+                if (isAnswered && currentQuestionIndex + 1 === totalQ) {
+                    nextBtn.textContent = t.btnFinish;
+                } else {
+                    nextBtn.textContent = t.btnNext;
+                }
+
+                if (!feedbackBox.classList.contains('hidden') && !isAnswered) {
+                     if(feedbackBox.classList.contains('bg-red-100')){
+                        let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                        showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300");
+                     } else {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                     }
+                }
+            }
+
+            if (!resultScreen.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                let scoreText = t.roundScore.replace('{score}', score).replace('{total}', totalQ);
+                document.getElementById('round-score').innerHTML = scoreText;
+                
+                if (roundTimeDisplay.dataset.time) {
+                    roundTimeDisplay.textContent = t.timeTaken.replace('{time}', roundTimeDisplay.dataset.time);
+                }
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-buttons-container');
+            container.innerHTML = '';
+            
+            gameData.forEach((cat, index) => {
+                const title = currentLang === 'en' ? cat.title_en : cat.title_zh;
+                const textColor = cat.id === 'boss' ? 'text-white' : cat.text;
+                const borderHover = `${cat.border} ${cat.hover}`;
+
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${borderHover} transition-all transform hover:-translate-y-1 text-left ${cat.id === 'boss' ? cat.color : 'bg-white'}`;
+                btn.onclick = () => startCategory(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${cat.icon}</span>
+                    <span class="text-xl font-bold ${textColor}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function startCategory(index) {
+            activeCategoryIndex = index;
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            const cat = gameData[index];
+            headerBg.className = `${cat.color} text-white p-4 sm:p-6 text-center relative transition-colors duration-500 shrink-0`;
+            
+            categoryScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            
+            const cat = gameData[activeCategoryIndex];
+            const q = cat.questions[currentQuestionIndex];
+            
+            document.getElementById('ui-lbl-convention').textContent = currentLang === 'en' ? cat.rule_en : cat.rule_zh;
+            targetScenario.textContent = currentLang === 'en' ? q.q_en : q.q_zh;
+            targetVariable.textContent = q.v;
+            
+            // Render 3 Standard Options
+            optionsContainer.innerHTML = '';
+            const t = i18n[currentLang];
+            const opts = [t.optPos, t.optNeg, t.optZero];
+            opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                // Pos = Green/Emerald, Neg = Red/Rose, Zero = Gray/Slate logic can be applied later, but let's keep them unified Rose theme first
+                btn.className = "btn-option bg-white text-rose-700 border-2 border-rose-200 font-bold py-5 px-2 rounded-xl text-xl shadow-sm hover:bg-rose-50";
+                btn.textContent = optText;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+            
+            updateUI();
+
+            // Pop animations
+            targetScenario.classList.remove('pop');
+            void targetScenario.offsetWidth; 
+            targetScenario.classList.add('pop');
+            
+            targetVariable.classList.remove('pop');
+            void targetVariable.offsetWidth; 
+            targetVariable.classList.add('pop');
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return;
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+
+            if (selectedIndex === q.ans) {
+                // Correct
+                isAnswered = true;
+                score++;
+                
+                btnElement.classList.remove('bg-white', 'border-rose-200', 'text-rose-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                
+                nextBtn.classList.remove('hidden');
+                nextBtn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                
+                // Stop timer if it's the last question
+                if (currentQuestionIndex + 1 === totalQ) {
+                    let finalTime = stopTimer();
+                    roundTimeDisplay.dataset.time = finalTime;
+                }
+                
+                updateUI(); 
+
+            } else {
+                // Incorrect
+                btnElement.classList.add('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                btnElement.classList.remove('bg-white', 'border-rose-200', 'text-rose-700');
+                
+                setTimeout(() => {
+                    btnElement.classList.remove('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                    btnElement.classList.add('bg-white', 'border-rose-200', 'text-rose-700');
+                }, 800);
+
+                let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-4 p-4 rounded-xl text-sm sm:text-base pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+            currentQuestionIndex++;
+            if (currentQuestionIndex < totalQ) {
+                loadQuestion();
+            } else {
+                endCategory();
+            }
+        }
+
+        function endCategory() {
+            gameArea.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            clearInterval(timerInterval);
+            activeCategoryIndex = -1;
+            currentQuestionIndex = -1;
+            headerBg.className = `bg-rose-600 text-white p-4 sm:p-6 text-center relative transition-colors duration-500 shrink-0`;
+            resultScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            categoryScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Initialize UI Instantly 
+        updateUI();
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Master: The Graph Decoder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .btn-option { transition: all 0.2s ease-in-out; }
+        .btn-option:active { transform: scale(0.95); }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* SVG Graph Styling */
+        svg { width: 100%; height: auto; max-height: 200px; }
+        .axis-line { stroke: #374151; stroke-width: 2; }
+        .graph-line { fill: none; stroke: #0891b2; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+        .graph-area { fill: rgba(8, 145, 178, 0.2); stroke: none; }
+        .axis-text { font-size: 14px; fill: #4b5563; font-weight: bold; font-family: 'Nunito', sans-serif; }
+    </style>
+</head>
+<body class="bg-cyan-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Global SVG Definitions for Arrows -->
+    <svg width="0" height="0" class="hidden">
+        <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#374151" />
+            </marker>
+        </defs>
+    </svg>
+
+    <!-- Home Button -->
+    <div class="absolute top-4 left-4 z-10 hidden" id="home-container">
+        <button onclick="goHome()" class="bg-white text-cyan-700 border-2 border-cyan-300 hover:bg-cyan-100 font-bold py-2 px-3 sm:px-4 rounded-full shadow transition flex items-center gap-2 text-sm sm:text-base">
+            🏠 <span id="home-btn-text">Home</span>
+        </button>
+    </div>
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4 z-10">
+        <button onclick="toggleLang()" class="bg-white text-cyan-700 border-2 border-cyan-300 hover:bg-cyan-100 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-cyan-200 mt-12 sm:mt-0 flex flex-col max-h-[95vh]">
+        
+        <!-- Header -->
+        <div class="bg-cyan-600 text-white p-6 text-center relative transition-colors duration-500 shrink-0" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">📈 The Graph Decoder</h1>
+            <p class="text-cyan-100 text-lg font-bold" id="ui-subtitle">Skill 7: Visual Physics</p>
+        </div>
+
+        <!-- Scrollable Content Area -->
+        <div class="overflow-y-auto flex-grow">
+            <!-- CATEGORY SCREEN -->
+            <div id="category-screen" class="p-6 pop">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 text-center" id="ui-select-prompt">Select a Book to Practice:</h2>
+                <div class="space-y-3" id="category-buttons-container">
+                    <!-- Buttons injected via JS -->
+                </div>
+            </div>
+
+            <!-- GAME AREA SCREEN -->
+            <div class="p-4 sm:p-6 text-center pop hidden" id="game-area">
+                
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-500 font-bold" id="question-counter">Case 1 / 10</span>
+                    <div class="flex gap-2">
+                        <div class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold text-sm" id="timer-display">
+                            ⏱️ 0.0s
+                        </div>
+                        <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                            Score: 0 ⭐
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Problem Setup (SVG Graph + Text) -->
+                <div class="bg-cyan-50 rounded-xl border-2 border-cyan-200 p-4 mb-6 shadow-inner text-center">
+                    <div id="svg-container" class="bg-white p-2 rounded-lg border-2 border-gray-200 shadow-sm mb-4">
+                        <!-- SVG injected via JS -->
+                    </div>
+                    <div class="text-lg sm:text-xl font-black text-gray-800" id="target-question">
+                        Question text goes here.
+                    </div>
+                </div>
+
+                <!-- Options Grid (3 Choices) -->
+                <div class="grid grid-cols-1 gap-3 mb-6" id="options-container">
+                    <!-- Option Buttons injected via JS -->
+                </div>
+
+                <!-- Next Button -->
+                <button id="next-btn" onclick="nextQuestion()" 
+                    class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 mt-4">
+                    Next Case ➡️
+                </button>
+
+                <!-- Feedback Message -->
+                <div id="feedback-box" class="mt-4 p-4 rounded-xl hidden text-base sm:text-lg font-bold text-left">
+                    <!-- Feedback text goes here -->
+                </div>
+            </div>
+
+            <!-- ROUND COMPLETE SCREEN -->
+            <div id="result-screen" class="p-8 text-center hidden pop">
+                <div class="text-6xl mb-4">🏆</div>
+                <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Graph Decoded!</h2>
+                <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/10.</p>
+                <div class="bg-blue-50 text-blue-700 font-black text-2xl py-3 rounded-xl mb-6 border-2 border-blue-200" id="round-time">
+                    ⏱️ Time: 0.0s
+                </div>
+                
+                <div class="space-y-3">
+                    <button onclick="goHome()" id="ui-btn-menu"
+                        class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                        Choose Another Book 📚
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Universal SVG Base (Axes)
+        const svgBase = `<line x1="20" y1="130" x2="280" y2="130" class="axis-line" marker-end="url(#arrow)"/><line x1="20" y1="130" x2="20" y2="10" class="axis-line" marker-end="url(#arrow)"/>`;
+        const svgBaseCross = `<line x1="20" y1="75" x2="280" y2="75" class="axis-line" marker-end="url(#arrow)"/><line x1="150" y1="130" x2="150" y2="10" class="axis-line" marker-end="url(#arrow)"/>`;
+
+        // Reusable SVG Library
+        const SVGS = {
+            // Book 1: Heat
+            heating: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time</text>
+                <text x="30" y="20" class="axis-text">Temp</text>
+                <polyline points="20,110 80,70 180,70 250,20" class="graph-line"/>
+            </svg>`,
+            cooling: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time</text>
+                <text x="30" y="20" class="axis-text">Temp</text>
+                <polyline points="20,20 100,80 200,80 270,120" class="graph-line"/>
+            </svg>`,
+            boyle: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Volume (V)</text>
+                <text x="30" y="20" class="axis-text">Pressure (p)</text>
+                <path d="M 40,20 Q 50,110 260,120" class="graph-line"/>
+            </svg>`,
+            charles: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Temp (K)</text>
+                <text x="30" y="20" class="axis-text">Volume (V)</text>
+                <line x1="20" y1="130" x2="250" y2="20" class="graph-line" stroke-dasharray="5,5"/>
+                <line x1="80" y1="101" x2="250" y2="20" class="graph-line"/>
+            </svg>`,
+            em_graph: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Energy (E)</text>
+                <text x="30" y="20" class="axis-text">Temp (&Delta;T)</text>
+                <line x1="20" y1="130" x2="250" y2="30" class="graph-line"/>
+            </svg>`,
+
+            // Book 2: Force
+            vt_area: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="30" y="20" class="axis-text">Velocity (v)</text>
+                <polygon points="20,130 200,40 200,130" class="graph-area"/>
+                <polyline points="20,130 200,40 200,130" class="graph-line"/>
+            </svg>`,
+            st_const_v: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="30" y="20" class="axis-text">Disp. (s)</text>
+                <line x1="20" y1="130" x2="250" y2="30" class="graph-line"/>
+            </svg>`,
+            vt_accel: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="30" y="20" class="axis-text">Velocity (v)</text>
+                <line x1="20" y1="100" x2="250" y2="20" class="graph-line"/>
+            </svg>`,
+            vt_throw: `<svg viewBox="0 0 300 150">${svgBaseCross}
+                <text x="280" y="90" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="160" y="20" class="axis-text">Vel (v)</text>
+                <line x1="20" y1="20" x2="280" y2="130" class="graph-line"/>
+                <circle cx="150" cy="75" r="4" fill="red"/>
+            </svg>`,
+            fx_area: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Extension (x)</text>
+                <text x="30" y="20" class="axis-text">Force (F)</text>
+                <polygon points="20,130 220,30 220,130" class="graph-area"/>
+                <line x1="20" y1="130" x2="220" y2="30" class="graph-line"/>
+            </svg>`,
+
+            // Book 3: Waves
+            wave_sd: `<svg viewBox="0 0 300 150">${svgBaseCross}
+                <text x="280" y="90" text-anchor="end" class="axis-text">Dist. (x)</text>
+                <text x="160" y="20" class="axis-text">Disp. (s)</text>
+                <path d="M 20,75 Q 52,10 85,75 T 150,75 T 215,75 T 280,75" class="graph-line"/>
+                <line x1="52" y1="42" x2="182" y2="42" stroke="red" stroke-width="2" stroke-dasharray="4,4"/>
+                <text x="117" y="38" class="axis-text" fill="red">&lambda;</text>
+            </svg>`,
+            wave_st: `<svg viewBox="0 0 300 150">${svgBaseCross}
+                <text x="280" y="90" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="160" y="20" class="axis-text">Disp. (s)</text>
+                <path d="M 20,75 Q 52,10 85,75 T 150,75 T 215,75 T 280,75" class="graph-line"/>
+                <line x1="52" y1="42" x2="182" y2="42" stroke="red" stroke-width="2" stroke-dasharray="4,4"/>
+                <text x="117" y="38" class="axis-text" fill="red">T</text>
+            </svg>`,
+            snell: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">sin(r)</text>
+                <text x="30" y="20" class="axis-text">sin(i)</text>
+                <line x1="20" y1="130" x2="250" y2="20" class="graph-line"/>
+            </svg>`,
+            lens: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">1 / v</text>
+                <text x="30" y="20" class="axis-text">1 / u</text>
+                <line x1="40" y1="130" x2="250" y2="20" class="graph-line"/>
+            </svg>`,
+
+            // Book 4: Electricity
+            iv_ohmic: `<svg viewBox="0 0 300 150">${svgBaseCross}
+                <text x="280" y="90" text-anchor="end" class="axis-text">Voltage (V)</text>
+                <text x="160" y="20" class="axis-text">Current (I)</text>
+                <line x1="20" y1="140" x2="280" y2="10" class="graph-line"/>
+            </svg>`,
+            iv_filament: `<svg viewBox="0 0 300 150">${svgBaseCross}
+                <text x="280" y="90" text-anchor="end" class="axis-text">Voltage (V)</text>
+                <text x="160" y="20" class="axis-text">Current (I)</text>
+                <path d="M 20,135 Q 150,75 280,15" class="graph-line"/>
+            </svg>`,
+            iv_diode: `<svg viewBox="0 0 300 150">${svgBaseCross}
+                <text x="280" y="90" text-anchor="end" class="axis-text">Voltage (V)</text>
+                <text x="160" y="20" class="axis-text">Current (I)</text>
+                <polyline points="20,75 150,75 180,75 220,10" class="graph-line"/>
+            </svg>`,
+            ac_voltage: `<svg viewBox="0 0 300 150">${svgBaseCross}
+                <text x="280" y="90" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="160" y="20" class="axis-text">Voltage (V)</text>
+                <path d="M 20,75 Q 52,10 85,75 T 150,75 T 215,75 T 280,75" class="graph-line"/>
+                <line x1="85" y1="75" x2="85" y2="10" stroke="red" stroke-width="2" stroke-dasharray="4,4"/>
+            </svg>`,
+            rl_graph: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Length (l)</text>
+                <text x="30" y="20" class="axis-text">Resistance (R)</text>
+                <line x1="20" y1="130" x2="250" y2="30" class="graph-line"/>
+            </svg>`,
+
+            // Book 5: Radioactivity
+            decay: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="30" y="20" class="axis-text">Activity (A)</text>
+                <path d="M 20,20 Q 60,120 280,125" class="graph-line"/>
+                <line x1="20" y1="70" x2="75" y2="70" stroke="red" stroke-dasharray="4,4"/>
+                <line x1="75" y1="70" x2="75" y2="130" stroke="red" stroke-dasharray="4,4"/>
+            </svg>`,
+            decay_bg: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="30" y="20" class="axis-text">Count Rate</text>
+                <path d="M 20,20 Q 60,90 280,95" class="graph-line"/>
+                <line x1="20" y1="95" x2="280" y2="95" stroke="red" stroke-dasharray="4,4"/>
+            </svg>`,
+            lnA_t: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Time (t)</text>
+                <text x="30" y="20" class="axis-text">ln(A)</text>
+                <line x1="20" y1="30" x2="250" y2="130" class="graph-line"/>
+            </svg>`,
+            binding: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Mass No. (A)</text>
+                <text x="30" y="20" class="axis-text">BE per nucleon</text>
+                <path d="M 20,130 Q 30,30 90,20 T 280,40" class="graph-line"/>
+                <circle cx="90" cy="20" r="4" fill="red"/>
+                <text x="90" y="15" fill="red" class="axis-text" text-anchor="middle">Fe-56</text>
+            </svg>`,
+            nz_graph: `<svg viewBox="0 0 300 150">${svgBase}
+                <text x="280" y="145" text-anchor="end" class="axis-text">Protons (Z)</text>
+                <text x="30" y="20" class="axis-text">Neutrons (N)</text>
+                <circle cx="150" cy="50" r="4" fill="black"/>
+                <circle cx="110" cy="90" r="4" fill="red"/>
+                <line x1="150" y1="50" x2="114" y2="86" stroke="red" stroke-width="2" marker-end="url(#arrow)"/>
+            </svg>`
+        };
+
+        // Bilingual Dictionary
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "📈 The Graph Decoder",
+                subtitle: "Skill 7: Visual Physics",
+                selectPrompt: "Select a Book to Practice:",
+                questionPrefix: "Case",
+                scorePrefix: "Score:",
+                btnNext: "Next Case ➡️",
+                btnFinish: "Finish Decoding 🏁",
+                btnHome: "Home",
+                msgCorrect: "Graph Decoded! 🎉",
+                msgIncorrect: "Oops! Look closely at the axes.",
+                solPrefix: "💡 <b>Decoder's Note:</b><br>",
+                roundComplete: "Visuals Mastered!",
+                roundScore: "You scored <b>{score}/{total}</b>.",
+                timeTaken: "⏱️ Time Taken: {time}s",
+                btnMenu: "Choose Another Book 📚"
+            },
+            zh: {
+                langBtn: "English",
+                title: "📈 圖像解碼器",
+                subtitle: "技能 7：視覺物理學",
+                selectPrompt: "請選擇一冊進行練習：",
+                questionPrefix: "案件",
+                scorePrefix: "分數:",
+                btnNext: "下一題 ➡️",
+                btnFinish: "完成解碼 🏁",
+                btnHome: "主目錄",
+                msgCorrect: "解碼成功！🎉",
+                msgIncorrect: "哎呀！請仔細看清楚坐標軸。",
+                solPrefix: "💡 <b>解碼器筆記：</b><br>",
+                roundComplete: "視覺大師！",
+                roundScore: "你在本冊獲得 <b>{score}/{total}</b> 分。",
+                timeTaken: "⏱️ 耗時：{time}秒",
+                btnMenu: "選擇其他冊 📚"
+            }
+        };
+
+        // Equation Data (10 cases per book)
+        const gameData = [
+            {
+                id: "book1", icon: "🔥", color: "bg-cyan-600", border: "border-cyan-300", hover: "hover:bg-cyan-50", text: "text-cyan-800",
+                title_en: "Book 1: Heat & Gases", title_zh: "第一冊：熱和氣體",
+                questions: [
+                    { svg: SVGS.heating, q_en: "What does the flat horizontal section of this heating curve represent?", q_zh: "這條加熱曲線平坦的水平部分代表什麼？", ans: 1, opts_en: ["Specific Heat Capacity", "Latent Heat (Change of State)", "Decrease in internal energy"], opts_zh: ["比熱容量", "潛熱（物態變化）", "內能減少"], hint_en: "Temperature stops rising when bonds are breaking.", hint_zh: "當分子鍵斷裂時，溫度會停止上升。" },
+                    { svg: SVGS.cooling, q_en: "Why does the temperature stop dropping at the flat section?", q_zh: "為什麼溫度在平坦部分停止下降？", ans: 0, opts_en: ["Latent heat is released", "Latent heat is absorbed", "Specific heat capacity is zero"], opts_zh: ["釋放潛熱", "吸收潛熱", "比熱容量為零"], hint_en: "During freezing/condensation, energy is given out, preventing the temp from dropping.", hint_zh: "在凝固/凝結過程中會釋放能量，阻止溫度下降。" },
+                    { svg: SVGS.boyle, q_en: "Which gas law is represented by this Pressure-Volume graph?", q_zh: "這個壓強-體積圖代表哪個氣體定律？", ans: 2, opts_en: ["Charles' Law", "Pressure Law", "Boyle's Law"], opts_zh: ["查理定律", "壓強定律", "玻意耳定律"], hint_en: "Pressure is inversely proportional to Volume at constant temp.", hint_zh: "在恆溫下，壓強與體積成反比。" },
+                    { svg: SVGS.charles, q_en: "This graph shows Charles' Law. What does the dotted line intersect on the x-axis?", q_zh: "此圖顯示查理定律。虛線與 x 軸相交的點代表什麼？", ans: 0, opts_en: ["Absolute Zero (0 K)", "0°C", "Room Temperature"], opts_zh: ["絕對零度 (0 K)", "0°C", "室溫"], hint_en: "Volume theoretically reaches zero at Absolute Zero (0 K or -273°C).", hint_zh: "在絕對零度 (0 K 或 -273°C) 時，體積理論上達到零。" },
+                    { svg: SVGS.em_graph, q_en: "In this Energy vs Temp Change graph, what does the slope represent?", q_zh: "在這個能量-溫度變化圖中，斜率代表什麼？", ans: 1, opts_en: ["Specific Heat Capacity (c)", "Heat Capacity (C)", "Mass (m)"], opts_zh: ["比熱容量 (c)", "熱容量 (C)", "質量 (m)"], hint_en: "Slope = y/x = E/ΔT. By definition, E = CΔT, so E/ΔT = C.", hint_zh: "斜率 = y/x = E/ΔT。根據定義，E = CΔT，因此 E/ΔT = C。" },
+                    { svg: SVGS.em_graph, q_en: "If you plot Energy (E) on the y-axis and Mass (m) on the x-axis during melting, what is the slope?", q_zh: "如果在融化過程中將能量 (E) 畫在 y 軸，質量 (m) 畫在 x 軸，斜率是什麼？", ans: 2, opts_en: ["Heat Capacity", "Temperature", "Specific Latent Heat (l)"], opts_zh: ["熱容量", "溫度", "比潛熱 (l)"], hint_en: "E = ml. Slope = E/m = l.", hint_zh: "E = ml。斜率 = E/m = l。" },
+                    { svg: SVGS.heating, q_en: "If the heater has a higher power output (P is doubled), how will the graph change?", q_zh: "如果加熱器的功率輸出更高（P 翻倍），圖表會如何變化？", ans: 0, opts_en: ["The slopes become steeper", "The flat plateau becomes longer", "The melting point temperature increases"], opts_zh: ["斜率變得更陡峭", "平坦部分變得更長", "熔點溫度升高"], hint_en: "More power means it heats up and melts faster (takes less time).", hint_zh: "更高的功率意味著加熱和融化得更快（花費更少時間）。" },
+                    { svg: SVGS.boyle, q_en: "If we plot Pressure (p) against 1/Volume (1/V), what shape is the graph?", q_zh: "如果我們繪製壓強 (p) 與 1/體積 (1/V) 的關係圖，圖表的形狀是什麼？", ans: 1, opts_en: ["A curve upwards", "A straight line through the origin", "A flat horizontal line"], opts_zh: ["向上彎曲的曲線", "穿過原點的直線", "平坦的水平線"], hint_en: "p is directly proportional to 1/V.", hint_zh: "p 與 1/V 成正比。" },
+                    { svg: SVGS.charles, q_en: "For Charles' law, what must be kept constant for the graph to be a straight line?", q_zh: "對於查理定律，必須保持什麼不變才能使圖表成為一條直線？", ans: 0, opts_en: ["Pressure", "Volume", "Density"], opts_zh: ["壓強", "體積", "密度"], hint_en: "V is proportional to T only if Pressure is constant.", hint_zh: "只有在壓強恆定時，V 才與 T 成正比。" },
+                    { svg: SVGS.cooling, q_en: "If the mass of the substance is doubled, what happens to the cooling curve?", q_zh: "如果物質的質量翻倍，冷卻曲線會發生什麼變化？", ans: 2, opts_en: ["It cools faster", "The freezing point drops", "The flat plateau takes more time"], opts_zh: ["冷卻得更快", "凝固點下降", "平坦部分需要更多時間"], hint_en: "More mass means more latent heat needs to be released, taking longer.", hint_zh: "質量越大意味著需要釋放更多的潛熱，耗時更長。" }
+                ]
+            },
+            {
+                id: "book2", icon: "🚀", color: "bg-cyan-600", border: "border-cyan-300", hover: "hover:bg-cyan-50", text: "text-cyan-800",
+                title_en: "Book 2: Force & Motion", title_zh: "第二冊：力和運動",
+                questions: [
+                    { svg: SVGS.st_const_v, q_en: "In this displacement-time (s-t) graph, what does the slope represent?", q_zh: "在這個位移-時間 (s-t) 圖中，斜率代表什麼？", ans: 1, opts_en: ["Acceleration", "Velocity", "Displacement"], opts_zh: ["加速度", "速度", "位移"], hint_en: "Slope = change in displacement / change in time.", hint_zh: "斜率 = 位移的變化 / 時間的變化。" },
+                    { svg: SVGS.vt_accel, q_en: "In this velocity-time (v-t) graph, what does the slope represent?", q_zh: "在這個速度-時間 (v-t) 圖中，斜率代表什麼？", ans: 0, opts_en: ["Acceleration", "Displacement", "Jerk"], opts_zh: ["加速度", "位移", "急動度"], hint_en: "Slope = change in velocity / time.", hint_zh: "斜率 = 速度的變化 / 時間。" },
+                    { svg: SVGS.vt_area, q_en: "What does the shaded area under the velocity-time graph represent?", q_zh: "速度-時間圖下方的陰影面積代表什麼？", ans: 2, opts_en: ["Work Done", "Acceleration", "Displacement"], opts_zh: ["作功", "加速度", "位移"], hint_en: "Area = v × t. Velocity times time gives displacement.", hint_zh: "面積 = v × t。速度乘以時間得出位移。" },
+                    { svg: SVGS.vt_throw, q_en: "This graph shows a ball thrown upwards. What happens at the red dot (v=0)?", q_zh: "此圖顯示一個被向上拋的球。在紅點 (v=0) 處發生了什麼？", ans: 1, opts_en: ["The ball hits the ground", "The ball reaches maximum height", "The ball accelerates"], opts_zh: ["球擊中地面", "球達到最高點", "球正在加速"], hint_en: "When thrown up, the ball stops for a split second at the very top.", hint_zh: "向上拋時，球會在最高點停頓一瞬間。" },
+                    { svg: SVGS.fx_area, q_en: "What does the shaded area under this Force-Extension (F-x) graph represent?", q_zh: "這個力-伸長量 (F-x) 圖下方的陰影面積代表什麼？", ans: 0, opts_en: ["Elastic Potential Energy", "Momentum", "Spring Constant"], opts_zh: ["彈性勢能", "動量", "彈簧常數"], hint_en: "Area = 1/2 × Force × extension. This is Work Done on the spring.", hint_zh: "面積 = 1/2 × 力 × 伸長量。這是對彈簧所作的功。" },
+                    { svg: SVGS.fx_area, q_en: "In the same F-x graph, what does the slope represent?", q_zh: "在同一個 F-x 圖中，斜率代表什麼？", ans: 2, opts_en: ["Work Done", "Mass", "Spring Constant (k)"], opts_zh: ["作功", "質量", "彈簧常數 (k)"], hint_en: "Slope = F/x. According to Hooke's Law (F=kx), this is k.", hint_zh: "斜率 = F/x。根據胡克定律 (F=kx)，這就是 k。" },
+                    { svg: SVGS.vt_accel, q_en: "If we plot Force vs Time (F-t), what does the area represent?", q_zh: "如果我們繪製力-時間 (F-t) 圖，面積代表什麼？", ans: 1, opts_en: ["Work Done", "Change in Momentum", "Kinetic Energy"], opts_zh: ["作功", "動量的變化", "動能"], hint_en: "Area = Force × time. F = m(v-u)/t, so Ft = m(v-u).", hint_zh: "面積 = 力 × 時間。F = m(v-u)/t，所以 Ft = m(v-u)。" },
+                    { svg: SVGS.st_const_v, q_en: "If an object is stationary (at rest), what does its s-t graph look like?", q_zh: "如果物體是靜止的，它的 s-t 圖看起來像什麼？", ans: 0, opts_en: ["Flat horizontal line", "Straight line through origin", "Curve upwards"], opts_zh: ["平坦水平線", "穿過原點的直線", "向上彎曲的曲線"], hint_en: "If it's stationary, displacement doesn't change over time.", hint_zh: "如果是靜止的，位移不會隨時間改變。" },
+                    { svg: SVGS.vt_throw, q_en: "In this v-t graph of a ball in the air, what does the constant negative slope mean?", q_zh: "在這個空中的球的 v-t 圖中，恆定的負斜率意味著什麼？", ans: 2, opts_en: ["Mass is decreasing", "Air resistance is zero", "Acceleration due to gravity is constant"], opts_zh: ["質量正在減少", "空氣阻力為零", "重力加速度是恆定的"], hint_en: "Slope of v-t is acceleration. Gravity acts downwards constantly at -9.81.", hint_zh: "v-t 圖的斜率是加速度。重力持續向下作用，值為 -9.81。" },
+                    { svg: SVGS.vt_area, q_en: "If an object reaches 'terminal velocity', what does its v-t graph look like?", q_zh: "如果物體達到「終端速度」，它的 v-t 圖看起來像什麼？", ans: 1, opts_en: ["Straight line upwards", "Curve flattening to a horizontal line", "Drops to zero instantly"], opts_zh: ["筆直向上", "曲線趨於平坦的水平線", "瞬間下降至零"], hint_en: "Terminal velocity means acceleration becomes zero, so speed stops increasing.", hint_zh: "終端速度意味著加速度變為零，因此速率停止增加。" }
+                ]
+            },
+            {
+                id: "book3", icon: "🌊", color: "bg-cyan-600", border: "border-cyan-300", hover: "hover:bg-cyan-50", text: "text-cyan-800",
+                title_en: "Book 3: Wave Motion", title_zh: "第三冊：波動",
+                questions: [
+                    { svg: SVGS.wave_sd, q_en: "In this displacement-distance (s-x) graph, what does the red marker represent?", q_zh: "在這個位移-距離 (s-x) 圖中，紅色標記代表什麼？", ans: 0, opts_en: ["Wavelength (λ)", "Period (T)", "Amplitude"], opts_zh: ["波長 (λ)", "週期 (T)", "振幅"], hint_en: "Distance between two consecutive crests on a distance axis.", hint_zh: "距離軸上兩個相鄰波峰之間的距離。" },
+                    { svg: SVGS.wave_st, q_en: "In this displacement-time (s-t) graph, what does the red marker represent?", q_zh: "在這個位移-時間 (s-t) 圖中，紅色標記代表什麼？", ans: 1, opts_en: ["Wavelength (λ)", "Period (T)", "Frequency (f)"], opts_zh: ["波長 (λ)", "週期 (T)", "頻率 (f)"], hint_en: "Time between two consecutive crests on a time axis.", hint_zh: "時間軸上兩個相鄰波峰之間的時間。" },
+                    { svg: SVGS.snell, q_en: "This graph shows sin(i) vs sin(r). What does the slope represent?", q_zh: "這張圖顯示了 sin(i) 對 sin(r)。斜率代表什麼？", ans: 2, opts_en: ["Critical Angle", "Speed of Light", "Refractive Index (n)"], opts_zh: ["臨界角", "光速", "折射率 (n)"], hint_en: "Snell's Law: n = sin(i) / sin(r).", hint_zh: "斯涅爾定律：n = sin(i) / sin(r)。" },
+                    { svg: SVGS.lens, q_en: "For a lens, we plot 1/v vs 1/u. What are the x and y intercepts?", q_zh: "對於透鏡，我們繪製 1/v 對 1/u。x 和 y 截距是什麼？", ans: 0, opts_en: ["1 / f", "f", "Magnification"], opts_zh: ["1 / f", "f", "放大率"], hint_en: "Lens formula: 1/f = 1/u + 1/v. If 1/u = 0, then 1/v = 1/f.", hint_zh: "透鏡公式：1/f = 1/u + 1/v。如果 1/u = 0，則 1/v = 1/f。" },
+                    { svg: SVGS.wave_sd, q_en: "If the wave becomes LOUDER, how does the graph change?", q_zh: "如果波變得「更大聲」，圖表會如何變化？", ans: 1, opts_en: ["Wavelength gets shorter", "Amplitude (height) increases", "Period increases"], opts_zh: ["波長變短", "振幅（高度）增加", "週期增加"], hint_en: "Loudness is related to the Amplitude of the wave.", hint_zh: "響度與波的振幅有關。" },
+                    { svg: SVGS.wave_st, q_en: "If the sound has a HIGHER PITCH, how does the s-t graph change?", q_zh: "如果聲音有「更高的音高」，s-t 圖會如何變化？", ans: 2, opts_en: ["Amplitude increases", "Period (T) increases", "Waves get squeezed closer together"], opts_zh: ["振幅增加", "週期 (T) 增加", "波被擠得更緊密"], hint_en: "Higher pitch = higher frequency. Higher frequency means shorter Period.", hint_zh: "更高的音高 = 更高的頻率。較高的頻率意味著較短的週期。" },
+                    { svg: SVGS.lens, q_en: "In a single-slit diffraction intensity graph, what does the central fringe look like?", q_zh: "在單縫衍射強度圖中，中央條紋看起來像什麼？", ans: 0, opts_en: ["Wider and much brighter than the rest", "Same width and brightness as the rest", "Narrower than the rest"], opts_zh: ["比其他的更寬且亮得多", "與其他的寬度和亮度相同", "比其他的更窄"], hint_en: "Single-slit has a dominant central maximum.", hint_zh: "單縫具有佔主導地位的中央極大值。" },
+                    { svg: SVGS.snell, q_en: "In a double-slit interference graph, what do the fringes look like?", q_zh: "在雙縫干涉圖中，條紋看起來像什麼？", ans: 1, opts_en: ["Huge central fringe", "Equally spaced and equally bright", "Randomly spaced"], opts_zh: ["巨大的中央條紋", "等距且等亮", "隨機分佈"], hint_en: "Double-slit creates a very uniform pattern.", hint_zh: "雙縫會產生非常均勻的圖案。" },
+                    { svg: SVGS.wave_st, q_en: "What happens to the double-slit fringes if Red light is changed to Blue light?", q_zh: "如果將紅光換成藍光，雙縫條紋會發生什麼變化？", ans: 0, opts_en: ["They get closer together", "They get further apart", "They disappear"], opts_zh: ["它們變得更緊密", "它們變得更疏離", "它們消失了"], hint_en: "Blue light has a shorter wavelength than red. (Δy = λD/a).", hint_zh: "藍光的波長比紅光短。(Δy = λD/a)。" },
+                    { svg: SVGS.wave_sd, q_en: "In a stationary (standing) wave, what is the distance between two adjacent nodes?", q_zh: "在駐車波（駐波）中，兩個相鄰波節之間的距離是多少？", ans: 2, opts_en: ["λ", "2λ", "λ / 2"], opts_zh: ["λ", "2λ", "λ / 2"], hint_en: "One full 'loop' of a standing wave is half a wavelength.", hint_zh: "駐波的一個完整「波腹」是半個波長。" }
+                ]
+            },
+            {
+                id: "book4", icon: "⚡", color: "bg-cyan-600", border: "border-cyan-300", hover: "hover:bg-cyan-50", text: "text-cyan-800",
+                title_en: "Book 4: Electricity", title_zh: "第四冊：電和磁",
+                questions: [
+                    { svg: SVGS.iv_ohmic, q_en: "This I-V graph is a straight line through the origin. What component is this?", q_zh: "這個 I-V 圖是穿過原點的直線。這是什麼元件？", ans: 1, opts_en: ["Filament Lamp", "Ohmic Resistor", "Diode"], opts_zh: ["燈絲燈泡", "歐姆電阻器", "二極管"], hint_en: "Current is directly proportional to Voltage. It obeys Ohm's Law.", hint_zh: "電流與電壓成正比。它遵守歐姆定律。" },
+                    { svg: SVGS.iv_filament, q_en: "This I-V graph curves and flattens out. What component is this?", q_zh: "這個 I-V 圖彎曲並趨於平坦。這是什麼元件？", ans: 0, opts_en: ["Filament Lamp", "Ohmic Resistor", "Thermistor"], opts_zh: ["燈絲燈泡", "歐姆電阻器", "熱敏電阻"], hint_en: "As it gets hotter, resistance increases, so the current stops rising as fast.", hint_zh: "隨著溫度升高，電阻增加，因此電流不再快速上升。" },
+                    { svg: SVGS.iv_diode, q_en: "This I-V graph is flat on the left, and shoots up on the right. What is this?", q_zh: "這個 I-V 圖左側平坦，右側急劇上升。這是什麼？", ans: 2, opts_en: ["Ohmic Resistor", "Filament Lamp", "Diode"], opts_zh: ["歐姆電阻器", "燈絲燈泡", "二極管"], hint_en: "It only allows current to flow in one direction (forward bias).", hint_zh: "它只允許電流在一個方向（正向偏置）流動。" },
+                    { svg: SVGS.ac_voltage, q_en: "This shows an A.C. voltage on a CRO. What does the red line represent?", q_zh: "這顯示 CRO 上的交流電壓。紅線代表什麼？", ans: 1, opts_en: ["RMS Voltage", "Peak Voltage", "Period"], opts_zh: ["均方根電壓", "峰值電壓", "週期"], hint_en: "It measures from the center to the highest point.", hint_zh: "它從中心測量到最高點。" },
+                    { svg: SVGS.rl_graph, q_en: "This shows Resistance (R) vs Length (l) of a wire. What does the straight line mean?", q_zh: "這顯示了導線的電阻 (R) 對 長度 (l)。直線意味著什麼？", ans: 0, opts_en: ["R is directly proportional to l", "R is inversely proportional to l", "R is independent of l"], opts_zh: ["R 與 l 成正比", "R 與 l 成反比", "R 與 l 無關"], hint_en: "R = ρl/A. Longer wire = more resistance.", hint_zh: "R = ρl/A。導線越長 = 電阻越大。" },
+                    { svg: SVGS.rl_graph, q_en: "If we plot Resistance (R) vs Cross-sectional Area (A), what shape is the graph?", q_zh: "如果我們繪製電阻 (R) 對 橫截面積 (A)，圖表的形狀是什麼？", ans: 2, opts_en: ["Straight line up", "Straight horizontal line", "Curve downwards"], opts_zh: ["向上直線", "水平直線", "向下曲線"], hint_en: "R is INVERSELY proportional to A. (Thicker wire = less resistance).", hint_zh: "R 與 A 成反比。（較粗的導線 = 較小的電阻）。" },
+                    { svg: SVGS.iv_ohmic, q_en: "On an I-V graph (I on y-axis, V on x-axis), what does the slope represent?", q_zh: "在 I-V 圖上（I 在 y 軸，V 在 x 軸），斜率代表什麼？", ans: 0, opts_en: ["1 / Resistance", "Resistance", "Power"], opts_zh: ["1 / 電阻", "電阻", "功率"], hint_en: "Slope = I/V. Since R = V/I, the slope is 1/R.", hint_zh: "斜率 = I/V。由於 R = V/I，因此斜率是 1/R。" },
+                    { svg: SVGS.ac_voltage, q_en: "If the A.C. generator spins FASTER, how does the graph change?", q_zh: "如果交流發電機旋轉得更快，圖表會如何變化？", ans: 1, opts_en: ["Only frequency increases", "Peak voltage increases AND waves get closer", "Only peak voltage increases"], opts_zh: ["只有頻率增加", "峰值電壓增加，且波變得更緊密", "只有峰值電壓增加"], hint_en: "Spinning faster cuts magnetic field lines faster (higher Voltage) AND completes a cycle faster (higher Frequency).", hint_zh: "旋轉更快會更快切割磁力線（較高電壓）並更快完成一個週期（較高頻率）。" },
+                    { svg: SVGS.iv_ohmic, q_en: "For an NTC Thermistor, if Temperature increases, what happens to its Resistance?", q_zh: "對於 NTC 熱敏電阻，如果溫度升高，其電阻會如何變化？", ans: 2, opts_en: ["Increases", "Stays the same", "Decreases"], opts_zh: ["增加", "保持不變", "減少"], hint_en: "NTC stands for Negative Temperature Coefficient.", hint_zh: "NTC 代表負溫度係數。" },
+                    { svg: SVGS.rl_graph, q_en: "If you plot Magnetic Force (F) against Current (I) for a straight wire, what is the shape?", q_zh: "如果您繪製直導線的磁力 (F) 對 電流 (I)，形狀是什麼？", ans: 0, opts_en: ["Straight line through origin", "Curve upwards", "Horizontal line"], opts_zh: ["穿過原點的直線", "向上彎曲的曲線", "水平線"], hint_en: "F = BIl. Force is directly proportional to Current.", hint_zh: "F = BIl。力與電流成正比。" }
+                ]
+            },
+            {
+                id: "book5", icon: "☢️", color: "bg-cyan-600", border: "border-cyan-300", hover: "hover:bg-cyan-50", text: "text-cyan-800",
+                title_en: "Book 5: Radioactivity", title_zh: "第五冊：放射現象",
+                questions: [
+                    { svg: SVGS.decay, q_en: "In this decay curve, what does the red dotted line help us find?", q_zh: "在這個衰變曲線中，紅色虛線幫助我們找到什麼？", ans: 1, opts_en: ["Decay constant", "Half-life", "Background count"], opts_zh: ["衰變常數", "半衰期", "背景計數"], hint_en: "It points to the time when Activity drops to exactly half of its original value.", hint_zh: "它指向活度下降到其原始值剛好一半時的時間。" },
+                    { svg: SVGS.decay_bg, q_en: "Why does this Count Rate graph not drop all the way to zero?", q_zh: "為什麼這個計數率圖沒有一直下降到零？", ans: 2, opts_en: ["The machine is broken", "Infinite half-life", "Background Radiation"], opts_zh: ["機器壞了", "無限半衰期", "背景輻射"], hint_en: "There is always radiation in the environment from rocks and space.", hint_zh: "環境中（來自岩石和太空）總是存在輻射。" },
+                    { svg: SVGS.lnA_t, q_en: "If we plot ln(Activity) against Time, it's a straight line. What is the slope?", q_zh: "如果我們繪製 ln(活度) 對 時間，它是一條直線。斜率是什麼？", ans: 0, opts_en: ["-λ (Decay Constant)", "Half-life", "-m (Mass)"], opts_zh: ["-λ (衰變常數)", "半衰期", "-m (質量)"], hint_en: "From the equation ln(A) = -λt + ln(A₀).", hint_zh: "來自公式 ln(A) = -λt + ln(A₀)。" },
+                    { svg: SVGS.binding, q_en: "This curve shows Binding Energy per Nucleon. What is the element at the red peak?", q_zh: "這條曲線顯示每個核子的結合能。紅色頂峰的元素是什麼？", ans: 1, opts_en: ["Uranium (U-235)", "Iron (Fe-56)", "Hydrogen (H-1)"], opts_zh: ["鈾 (U-235)", "鐵 (Fe-56)", "氫 (H-1)"], hint_en: "It is the most stable nucleus in the universe.", hint_zh: "它是宇宙中最穩定的原子核。" },
+                    { svg: SVGS.nz_graph, q_en: "This N-Z graph shows a nucleus decaying. It moves down 2 and left 2. What decay is this?", q_zh: "這個 N-Z 圖顯示了原子核衰變。它向下移動 2 格並向左移動 2 格。這是什麼衰變？", ans: 0, opts_en: ["Alpha (α) decay", "Beta (β) decay", "Gamma (γ) decay"], opts_zh: ["Alpha (α) 衰變", "Beta (β) 衰變", "Gamma (γ) 衰變"], hint_en: "Loses 2 protons (Z) and 2 neutrons (N). Total mass loss is 4.", hint_zh: "失去 2 個質子 (Z) 和 2 個中子 (N)。總質量損失為 4。" },
+                    { svg: SVGS.nz_graph, q_en: "If a nucleus undergoes Beta (β) decay, how does it move on the N-Z graph?", q_zh: "如果原子核經歷 Beta (β) 衰變，它在 N-Z 圖上如何移動？", ans: 2, opts_en: ["Down 2, Left 2", "Right 1, Up 1", "Down 1, Right 1"], opts_zh: ["下 2，左 2", "右 1，上 1", "下 1，右 1"], hint_en: "A neutron turns into a proton. Neutrons(N) -1, Protons(Z) +1.", hint_zh: "中子變成質子。中子(N) -1，質子(Z) +1。" },
+                    { svg: SVGS.decay, q_en: "If we have two sources, A and B. Source A's curve is steeper. Which has a shorter half-life?", q_zh: "如果我們有兩個輻射源 A 和 B。源 A 的曲線更陡峭。哪個的半衰期更短？", ans: 0, opts_en: ["Source A", "Source B", "They are the same"], opts_zh: ["源 A", "源 B", "它們相同"], hint_en: "Steeper means it decays faster, meaning it takes less time to halve.", hint_zh: "較陡峭意味著它衰變得更快，也就是說減半所需的時間更少。" },
+                    { svg: SVGS.binding, q_en: "Nuclei to the RIGHT of the Iron peak undergo which process to become stable?", q_zh: "在鐵峰右側的原子核會經歷什麼過程來變得穩定？", ans: 1, opts_en: ["Nuclear Fusion", "Nuclear Fission", "Beta Decay"], opts_zh: ["核聚變", "核裂變", "Beta 衰變"], hint_en: "They are too heavy, so they split apart to move left towards Iron.", hint_zh: "它們太重了，所以它們會分裂以向左朝鐵移動。" },
+                    { svg: SVGS.decay_bg, q_en: "If count rate drops from 800 to 200 in 10 mins. What is the half-life?", q_zh: "如果計數率在 10 分鐘內從 800 下降到 200。半衰期是多少？", ans: 2, opts_en: ["10 mins", "2.5 mins", "5 mins"], opts_zh: ["10 分鐘", "2.5 分鐘", "5 分鐘"], hint_en: "800 -> 400 -> 200. That's 2 half-lives in 10 mins.", hint_zh: "800 -> 400 -> 200。在 10 分鐘內經過了 2 個半衰期。" },
+                    { svg: SVGS.binding, q_en: "Nuclei to the LEFT of the Iron peak undergo which process to become stable?", q_zh: "在鐵峰左側的原子核會經歷什麼過程來變得穩定？", ans: 0, opts_en: ["Nuclear Fusion", "Nuclear Fission", "Alpha Decay"], opts_zh: ["核聚變", "核裂變", "Alpha 衰變"], hint_en: "They are too light, so they combine together to move right towards Iron.", hint_zh: "它們太輕了，所以它們結合在一起以向右朝鐵移動。" }
+                ]
+            },
+            {
+                id: "boss", icon: "🐉", color: "bg-slate-800", border: "border-slate-400", hover: "hover:bg-slate-700", text: "text-slate-100",
+                title_en: "Final Boss: Mixed Graphs", title_zh: "最終魔王：綜合圖表",
+                questions: [
+                    { svg: SVGS.st_const_v, q_en: "If this straight line represents a DISPLACEMENT-TIME graph, what is the acceleration?", q_zh: "如果這條直線代表位移-時間圖，加速度是多少？", ans: 1, opts_en: ["Constant and positive", "Zero", "Increasing"], opts_zh: ["恆定正值", "零", "增加中"], hint_en: "Constant slope = constant velocity. If velocity is constant, acceleration is 0.", hint_zh: "恆定斜率 = 恆定速度。如果速度恆定，加速度為 0。" },
+                    { svg: SVGS.st_const_v, q_en: "If this same straight line represents a VELOCITY-TIME graph, what is the acceleration?", q_zh: "如果同一條直線代表速度-時間圖，加速度是多少？", ans: 0, opts_en: ["Constant and positive", "Zero", "Increasing"], opts_zh: ["恆定正值", "零", "增加中"], hint_en: "Slope of v-t graph = acceleration. The slope is constant and positive.", hint_zh: "v-t 圖的斜率 = 加速度。斜率是恆定正值。" },
+                    { svg: SVGS.em_graph, q_en: "For a heater, if you plot Energy Supplied (E) vs Time (t), what is the slope?", q_zh: "對於加熱器，如果繪製提供能量 (E) 對 時間 (t) 圖，斜率是什麼？", ans: 2, opts_en: ["Heat Capacity", "Temperature", "Power (P)"], opts_zh: ["熱容量", "溫度", "功率 (P)"], hint_en: "Slope = E / t. What is the definition of Energy over time?", hint_zh: "斜率 = E / t。能量除以時間的定義是什麼？" },
+                    { svg: SVGS.iv_ohmic, q_en: "In an I-V graph, Resistor A is steeper than Resistor B. Which has higher resistance?", q_zh: "在 I-V 圖中，電阻器 A 比 B 更陡峭。哪個電阻較高？", ans: 1, opts_en: ["Resistor A", "Resistor B", "They are the same"], opts_zh: ["電阻器 A", "電阻器 B", "它們相同"], hint_en: "Slope = I/V = 1/R. A steeper slope means a LOWER resistance.", hint_zh: "斜率 = I/V = 1/R。更陡峭的斜率意味著較低的電阻。" },
+                    { svg: SVGS.vt_throw, q_en: "A ball bounces off the floor. Which graph best represents its v-t graph?", q_zh: "一個球從地板上反彈。哪張圖最能代表它的 v-t 圖？", ans: 0, opts_en: ["Sharp vertical lines connecting slopes", "A smooth sine wave", "A flat horizontal line"], opts_zh: ["連接斜線的銳利垂直線", "平滑的 正弦波", "平坦的水平線"], hint_en: "The velocity changes from downward (-) to upward (+) instantly during the bounce.", hint_zh: "在反彈過程中，速度瞬間從向下 (-) 變為向上 (+)。" },
+                    { svg: SVGS.decay, q_en: "Source X drops to 1/8 activity in 15 days. What is its half-life?", q_zh: "源 X 的活度在 15 天內下降到 1/8。其半衰期是多少？", ans: 2, opts_en: ["15 days", "7.5 days", "5 days"], opts_zh: ["15 天", "7.5 天", "5 天"], hint_en: "1 -> 1/2 -> 1/4 -> 1/8. That's 3 half-lives. 15 / 3 = 5.", hint_zh: "1 -> 1/2 -> 1/4 -> 1/8。那是 3 個半衰期。15 / 3 = 5。" },
+                    { svg: SVGS.snell, q_en: "If the angle of incidence is doubled, does the angle of refraction double?", q_zh: "如果入射角翻倍，折射角會翻倍嗎？", ans: 1, opts_en: ["Yes", "No", "Only for glass"], opts_zh: ["會", "不會", "僅適用於玻璃"], hint_en: "The SINES of the angles are proportional, not the angles themselves.", hint_zh: "角度的【正弦值】成正比，而不是角度本身。" },
+                    { svg: SVGS.rl_graph, q_en: "If a wire's radius is doubled, what happens to its resistance?", q_zh: "如果導線的半徑翻倍，其電阻會發生什麼變化？", ans: 0, opts_en: ["Drops to 1/4", "Drops to 1/2", "Doubles"], opts_zh: ["下降至 1/4", "下降至 1/2", "翻倍"], hint_en: "Area = πr². If radius doubles, Area is 4x. Resistance is inversely proportional to Area.", hint_zh: "面積 = πr²。如果半徑翻倍，面積是 4 倍。電阻與面積成反比。" },
+                    { svg: SVGS.cooling, q_en: "A liquid cools. Why is the cooling curve steeper at the beginning than at the end?", q_zh: "液體冷卻。為什麼冷卻曲線開始時比結束時更陡峭？", ans: 2, opts_en: ["Mass decreases", "Specific heat drops", "Temp diff with room is greater"], opts_zh: ["質量減少", "比熱下降", "與室溫的溫差更大"], hint_en: "Rate of heat loss depends on the temperature difference with the surroundings.", hint_zh: "熱量散失的速度取決於與周圍環境的溫差。" },
+                    { svg: SVGS.vt_area, q_en: "A car's KE is plotted against distance (s). What does the slope represent?", q_zh: "汽車的動能 (KE) 對 距離 (s) 繪圖。斜率代表什麼？", ans: 1, opts_en: ["Velocity", "Force (Net Force)", "Power"], opts_zh: ["速度", "力 (淨力)", "功率"], hint_en: "Work Done = Fs. Gain in KE = Fs. Therefore, KE/s = F.", hint_zh: "作功 = Fs。增加的動能 = Fs。因此，KE/s = F。" }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let activeCategoryIndex = -1;
+        let currentQuestionIndex = -1;
+        let score = 0;
+        let isAnswered = false;
+        
+        // Timer Variables
+        let timerInterval;
+        let startTime;
+
+        // DOM Elements
+        const headerBg = document.getElementById('header-bg');
+        const categoryScreen = document.getElementById('category-screen');
+        const gameArea = document.getElementById('game-area');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const svgContainer = document.getElementById('svg-container');
+        const targetQuestion = document.getElementById('target-question');
+        const optionsContainer = document.getElementById('options-container');
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const timerDisplay = document.getElementById('timer-display');
+        const roundTimeDisplay = document.getElementById('round-time');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerDisplay.textContent = "⏱️ 0.0s";
+            timerInterval = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                let secs = (elapsed / 1000).toFixed(1);
+                timerDisplay.textContent = `⏱️ ${secs}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            let elapsed = Date.now() - startTime;
+            return (elapsed / 1000).toFixed(1);
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            
+            // Global Text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('home-btn-text').textContent = t.btnHome;
+            document.getElementById('ui-title').textContent = t.title;
+            
+            // Home button visibility
+            if (activeCategoryIndex === -1) {
+                document.getElementById('home-container').classList.add('hidden');
+            } else {
+                document.getElementById('home-container').classList.remove('hidden');
+            }
+
+            // Subtitle
+            if (activeCategoryIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = t.subtitle;
+            } else if (currentQuestionIndex === -1) {
+                document.getElementById('ui-subtitle').textContent = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+            } else {
+                let catTitle = currentLang === 'en' ? gameData[activeCategoryIndex].title_en : gameData[activeCategoryIndex].title_zh;
+                let caseTitle = currentLang === 'en' ? `Case ${currentQuestionIndex + 1}` : `案件 ${currentQuestionIndex + 1}`;
+                document.getElementById('ui-subtitle').textContent = `${catTitle} - ${caseTitle}`;
+            }
+            
+            // Screens text
+            document.getElementById('ui-select-prompt').textContent = t.selectPrompt;
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-menu').textContent = t.btnMenu;
+
+            if (!categoryScreen.classList.contains('hidden')) renderCategories();
+
+            if (!gameArea.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / ${totalQ}`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+
+                const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+                targetQuestion.textContent = currentLang === 'en' ? q.q_en : q.q_zh;
+
+                // Update Options Language if not answered
+                if (!isAnswered) {
+                    const opts = currentLang === 'en' ? q.opts_en : q.opts_zh;
+                    const btns = optionsContainer.children;
+                    for (let i = 0; i < btns.length; i++) {
+                        btns[i].textContent = opts[i];
+                    }
+                }
+
+                // Update Next Button
+                if (isAnswered && currentQuestionIndex + 1 === totalQ) {
+                    nextBtn.textContent = t.btnFinish;
+                } else {
+                    nextBtn.textContent = t.btnNext;
+                }
+
+                if (!feedbackBox.classList.contains('hidden') && !isAnswered) {
+                     if(feedbackBox.classList.contains('bg-red-100')){
+                        let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                        showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300");
+                     } else {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                     }
+                }
+            }
+
+            if (!resultScreen.classList.contains('hidden')) {
+                const totalQ = gameData[activeCategoryIndex].questions.length;
+                let scoreText = t.roundScore.replace('{score}', score).replace('{total}', totalQ);
+                document.getElementById('round-score').innerHTML = scoreText;
+                
+                if (roundTimeDisplay.dataset.time) {
+                    roundTimeDisplay.textContent = t.timeTaken.replace('{time}', roundTimeDisplay.dataset.time);
+                }
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-buttons-container');
+            container.innerHTML = '';
+            
+            gameData.forEach((cat, index) => {
+                const title = currentLang === 'en' ? cat.title_en : cat.title_zh;
+                const textColor = cat.id === 'boss' ? 'text-white' : cat.text;
+                const borderHover = `${cat.border} ${cat.hover}`;
+
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center p-4 rounded-xl border-2 ${borderHover} transition-all transform hover:-translate-y-1 text-left ${cat.id === 'boss' ? cat.color : 'bg-white'}`;
+                btn.onclick = () => startCategory(index);
+                btn.innerHTML = `
+                    <span class="text-3xl mr-4">${cat.icon}</span>
+                    <span class="text-xl font-bold ${textColor}">${title}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function startCategory(index) {
+            activeCategoryIndex = index;
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            const cat = gameData[index];
+            headerBg.className = `${cat.color} text-white p-4 sm:p-6 text-center relative transition-colors duration-500 shrink-0`;
+            
+            categoryScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            
+            startTimer();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            
+            // Load SVG
+            svgContainer.innerHTML = q.svg;
+            targetQuestion.textContent = currentLang === 'en' ? q.q_en : q.q_zh;
+            
+            // Render 3 Options
+            optionsContainer.innerHTML = '';
+            const opts = currentLang === 'en' ? q.opts_en : q.opts_zh;
+            opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option bg-white text-cyan-700 border-2 border-cyan-200 font-bold py-4 px-3 rounded-xl text-lg shadow-sm hover:bg-cyan-50";
+                btn.textContent = optText;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+            
+            updateUI();
+
+            // Pop animations
+            svgContainer.classList.remove('pop');
+            void svgContainer.offsetWidth; 
+            svgContainer.classList.add('pop');
+            
+            targetQuestion.classList.remove('pop');
+            void targetQuestion.offsetWidth; 
+            targetQuestion.classList.add('pop');
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return;
+            
+            const q = gameData[activeCategoryIndex].questions[currentQuestionIndex];
+            const t = i18n[currentLang];
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+
+            if (selectedIndex === q.ans) {
+                // Correct
+                isAnswered = true;
+                score++;
+                
+                btnElement.classList.remove('bg-white', 'border-cyan-200', 'text-cyan-700');
+                btnElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${score} ⭐`;
+                
+                nextBtn.classList.remove('hidden');
+                nextBtn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                
+                // Stop timer if it's the last question
+                if (currentQuestionIndex + 1 === totalQ) {
+                    let finalTime = stopTimer();
+                    roundTimeDisplay.dataset.time = finalTime;
+                }
+                
+                updateUI(); 
+
+            } else {
+                // Incorrect
+                btnElement.classList.add('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                btnElement.classList.remove('bg-white', 'border-cyan-200', 'text-cyan-700');
+                
+                setTimeout(() => {
+                    btnElement.classList.remove('shake', 'bg-red-100', 'border-red-400', 'text-red-700');
+                    btnElement.classList.add('bg-white', 'border-cyan-200', 'text-cyan-700');
+                }, 800);
+
+                let hint = currentLang === 'en' ? q.hint_en : q.hint_zh;
+                showFeedback(`${t.msgIncorrect} <br><br>${t.solPrefix} ${hint}`, "bg-red-100 text-red-700 border-2 border-red-300 text-left");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-4 p-4 rounded-xl text-sm sm:text-base pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const totalQ = gameData[activeCategoryIndex].questions.length;
+            currentQuestionIndex++;
+            if (currentQuestionIndex < totalQ) {
+                loadQuestion();
+            } else {
+                endCategory();
+            }
+        }
+
+        function endCategory() {
+            gameArea.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function goHome() {
+            clearInterval(timerInterval);
+            activeCategoryIndex = -1;
+            currentQuestionIndex = -1;
+            headerBg.className = `bg-cyan-600 text-white p-4 sm:p-6 text-center relative transition-colors duration-500 shrink-0`;
+            resultScreen.classList.add('hidden');
+            gameArea.classList.add('hidden');
+            categoryScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Initialize UI Instantly 
+        updateUI();
+
+    </script>
+</body>
+</html>
