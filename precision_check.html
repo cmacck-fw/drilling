@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Precision Check: 3 Sig Figs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .pop { animation: pop 0.3s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-blue-50 min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Language Toggle -->
+    <div class="absolute top-4 right-4">
+        <button onclick="toggleLang()" class="bg-white text-blue-600 border-2 border-blue-200 hover:bg-blue-50 font-bold py-2 px-4 rounded-full shadow transition flex items-center gap-2">
+            🌐 <span id="lang-btn-text">中文</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden border-4 border-blue-100 mt-12 sm:mt-0">
+        
+        <!-- Header -->
+        <div class="bg-blue-500 text-white p-6 text-center relative transition-colors duration-500" id="header-bg">
+            <h1 class="text-3xl font-black mb-2" id="ui-title">🎯 Precision Check</h1>
+            <p class="text-blue-100 text-lg font-bold" id="ui-subtitle">Round 1: The Basics</p>
+        </div>
+
+        <!-- Mini Lesson (Visual Rules) -->
+        <div class="p-6 bg-blue-100/50 border-b-2 border-blue-100 hidden sm:block" id="rules-box">
+            <h2 class="font-bold text-gray-700 mb-2" id="ui-rules-title">⚡ Quick Rules:</h2>
+            <ul class="text-gray-600 text-sm space-y-2">
+                <li class="flex items-center" id="ui-rule1"><span class="text-xl mr-2">1️⃣</span> Find the first number that is <b>NOT zero</b>.</li>
+                <li class="flex items-center" id="ui-rule2"><span class="text-xl mr-2">2️⃣</span> Count 1, 2, 3 digits.</li>
+                <li class="flex items-center" id="ui-rule3"><span class="text-xl mr-2">3️⃣</span> Look at the 4th digit: Is it 5 or more? <b>Round Up!</b></li>
+            </ul>
+        </div>
+
+        <!-- Game Area -->
+        <div class="p-6 text-center pop" id="game-area">
+            
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-gray-500 font-bold" id="question-counter">Question 1 / 5</span>
+                <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold text-sm" id="score-display">
+                    Score: 0 ⭐
+                </div>
+            </div>
+
+            <p class="text-gray-600 mb-2 font-bold" id="ui-instruction">Round this number to 3 Significant Figures:</p>
+            
+            <!-- The Number to Convert -->
+            <div class="text-5xl font-black tracking-wider text-gray-800 mb-8 py-4 bg-gray-50 rounded-xl border-2 border-gray-200" id="target-number">
+                0.000
+            </div>
+
+            <!-- Input Area -->
+            <input type="text" id="user-input" autocomplete="off" placeholder="Type your answer here..." 
+                class="w-full text-center text-3xl font-bold text-blue-600 border-b-4 border-blue-300 focus:border-blue-500 outline-none pb-2 mb-6 transition-colors bg-transparent placeholder-gray-300">
+
+            <button id="check-btn" onclick="checkAnswer()" 
+                class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1 active:translate-y-0">
+                Check Answer 🚀
+            </button>
+
+            <!-- Feedback Message -->
+            <div id="feedback-box" class="mt-6 p-4 rounded-xl hidden text-lg font-bold">
+                <!-- Feedback text goes here -->
+            </div>
+        </div>
+
+        <!-- End of Round Screen -->
+        <div id="round-screen" class="p-8 text-center hidden pop">
+            <div class="text-6xl mb-4">🌟</div>
+            <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-round-complete">Round Complete!</h2>
+            <p class="text-gray-600 mb-2 text-lg" id="round-score">You scored X/5 this round.</p>
+            <p class="text-blue-600 font-bold mb-8" id="next-round-preview">Next up: Round 2 (Harder)</p>
+            
+            <div class="space-y-3">
+                <button onclick="startNextRound()" id="ui-btn-continue"
+                    class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transform transition hover:-translate-y-1">
+                    Level Up! (Continue) ➡️
+                </button>
+                <button onclick="quitGame()" id="ui-btn-quit"
+                    class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 rounded-xl shadow transition">
+                    Quit Game 🛑
+                </button>
+            </div>
+        </div>
+
+        <!-- Final Victory Screen -->
+        <div id="victory-screen" class="p-8 text-center hidden pop">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-3xl font-black text-gray-800 mb-2" id="ui-victory-title">Drill Complete!</h2>
+            <p class="text-gray-600 mb-6 text-lg" id="final-score">Total Score: X / Y</p>
+            <button onclick="location.reload()" id="ui-play-again"
+                class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition">
+                Play Again 🔄
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Dictionary for Bilingual Support
+        const i18n = {
+            en: {
+                langBtn: "中文",
+                title: "🎯 Precision Check",
+                rulesTitle: "⚡ Quick Rules:",
+                rule1: "<span class='text-xl mr-2'>1️⃣</span> Find the first number that is <b>NOT zero</b>.",
+                rule2: "<span class='text-xl mr-2'>2️⃣</span> Count 1, 2, 3 digits.",
+                rule3: "<span class='text-xl mr-2'>3️⃣</span> Look at the 4th digit: Is it 5 or more? <b>Round Up!</b>",
+                questionPrefix: "Question",
+                scorePrefix: "Score:",
+                instruction: "Round to 3 Significant Figures:",
+                placeholder: "Type your answer...",
+                btnCheck: "Check Answer 🚀",
+                btnNext: "Next Question ➡️",
+                errEmpty: "Please type a number! 😅",
+                msgCorrect: "Correct! Great job! 🎉",
+                msgIncorrect: "Oops! Not quite.",
+                hintPrefix: "💡 <b>Hint:</b>",
+                roundComplete: "Round Complete!",
+                roundScore: "You scored <b>{roundScore}/5</b> this round.",
+                nextPreview: "Next up: {nextTitle}",
+                btnContinue: "Level Up! (Continue) ➡️",
+                btnQuit: "Quit Game 🛑",
+                victoryTitle: "Training Finished!",
+                victoryDesc: "Total Score: <b>{totalScore} / {maxScore}</b><br>You are ready for the DSE setup!",
+                playAgain: "Play Again 🔄"
+            },
+            zh: {
+                langBtn: "English",
+                title: "🎯 精確度檢查",
+                rulesTitle: "⚡ 快速法則：",
+                rule1: "<span class='text-xl mr-2'>1️⃣</span> 找出第一個<b>不是零</b>的數字。",
+                rule2: "<span class='text-xl mr-2'>2️⃣</span> 向右數 1、2、3 個數字。",
+                rule3: "<span class='text-xl mr-2'>3️⃣</span> 看第 4 個數字：如果是 5 或以上？<b>進一 (Round Up)！</b>",
+                questionPrefix: "問題",
+                scorePrefix: "分數:",
+                instruction: "將此數字四捨五入至 3 位有效數字：",
+                placeholder: "在此輸入答案...",
+                btnCheck: "檢查答案 🚀",
+                btnNext: "下一題 ➡️",
+                errEmpty: "請輸入數字！😅",
+                msgCorrect: "正確！做得好！🎉",
+                msgIncorrect: "哎呀！不完全對。",
+                hintPrefix: "💡 <b>提示：</b>",
+                roundComplete: "回合完成！",
+                roundScore: "你在本回合獲得 <b>{roundScore}/5</b> 分。",
+                nextPreview: "下一關：{nextTitle}",
+                btnContinue: "升級！(繼續) ➡️",
+                btnQuit: "退出遊戲 🛑",
+                victoryTitle: "訓練結束！",
+                victoryDesc: "總分：<b>{totalScore} / {maxScore}</b><br>你已經準備好面對 DSE 的計算了！",
+                playAgain: "重新開始 🔄"
+            }
+        };
+
+        // 4 Rounds of Increasing Difficulty
+        const gameRounds = [
+            {
+                title_en: "Round 1: The Basics", title_zh: "第一回合：基礎", color: "bg-blue-500",
+                questions: [
+                    { num: "12.34", ans: "12.3", trap_en: "Look at the 4th digit. It's 4, so keep the 3.", trap_zh: "看第4個數字。它是4，所以保留3。" },
+                    { num: "456.7", ans: "457", trap_en: "The 4th digit is 7, so round up the 6 to 7.", trap_zh: "第4個數字是7，所以把6進位變成7。" },
+                    { num: "1.055", ans: "1.06", trap_en: "The 4th digit is 5, so round up the 5 to 6.", trap_zh: "第4個數字是5，所以把5進位變成6。" },
+                    { num: "89.123", ans: "89.1", trap_en: "Count 3 digits: 8, 9, 1. The next is 2, so keep the 1.", trap_zh: "數3個數字：8、9、1。下一個是2，所以保留1。" },
+                    { num: "2.304", ans: "2.30", trap_en: "Middle zeros count! Keep the zero because the next digit is 4.", trap_zh: "中間的零也要算！保留零，因為下一個數字是4。" }
+                ]
+            },
+            {
+                title_en: "Round 2: Leading Zeros Trap", title_zh: "第二回合：開頭零陷阱", color: "bg-indigo-500",
+                questions: [
+                    { num: "0.04567", ans: "0.0457", trap_en: "Don't count the first zeros. Start at 4.", trap_zh: "不要數開頭的零。從4開始數。" },
+                    { num: "0.8012", ans: "0.801", trap_en: "Start at 8. The 0 in the middle counts!", trap_zh: "從8開始。中間的0要算！" },
+                    { num: "0.009911", ans: "0.00991", trap_en: "Skip the zeros. Keep 9, 9, 1.", trap_zh: "跳過前面的零。保留9、9、1。" },
+                    { num: "0.1045", ans: "0.105", trap_en: "Start at 1. Round up the 4 to 5.", trap_zh: "從1開始。把4進位成5。" },
+                    { num: "0.0003456", ans: "0.000346", trap_en: "Start at 3. The 6 rounds the 5 up to 6.", trap_zh: "從3開始。6把5進位成6。" }
+                ]
+            },
+            {
+                title_en: "Round 3: The '9' Trap", title_zh: "第三回合：進位連鎖陷阱", color: "bg-purple-600",
+                questions: [
+                    { num: "1.996", ans: "2.00", trap_en: "The 6 rounds 9 up to 10, which rounds the next 9... resulting in 2.00!", trap_zh: "6把9進位成10，引發連鎖反應...結果是2.00！" },
+                    { num: "0.02995", ans: "0.0300", trap_en: "The 5 rounds 9 up, making it 0.0300. You need the zeros to show 3 sig figs!", trap_zh: "5把9進位，變成0.0300。你需要後面的零來表示3位有效數字！" },
+                    { num: "5.098", ans: "5.10", trap_en: "The 8 rounds 9 up to 10, so 09 becomes 10.", trap_zh: "8把9進位成10，所以09變成10。" },
+                    { num: "0.9994", ans: "0.999", trap_en: "The 4 is less than 5. Just keep the 999.", trap_zh: "4小於5。保留999即可。" },
+                    { num: "10.95", ans: "11.0", trap_en: "The 5 rounds 9 up to 10. 10.9 becomes 11.0.", trap_zh: "5把9進位成10。10.9變成11.0。" }
+                ]
+            },
+            {
+                title_en: "Round 4: Final Boss", title_zh: "第四回合：最終考驗", color: "bg-red-500",
+                questions: [
+                    { num: "0.05006", ans: "0.0501", trap_en: "Start at 5. The next two zeros count. Round up because of 6.", trap_zh: "從5開始。後面的兩個零要算。因為6所以進位。" },
+                    { num: "1.004", ans: "1.00", trap_en: "Keep the zeros! They are significant.", trap_zh: "保留零！它們是有效數字。" },
+                    { num: "0.9899", ans: "0.990", trap_en: "The last 9 rounds the previous 9 up to 10.", trap_zh: "最後的9把前面的9進位成10。" },
+                    { num: "0.007075", ans: "0.00708", trap_en: "Start at 7. The 5 rounds the 7 up to 8.", trap_zh: "從7開始。5把7進位成8。" },
+                    { num: "3.999", ans: "4.00", trap_en: "Cascade rounding! 3.999 becomes 4.00.", trap_zh: "連鎖進位！3.999變成4.00。" }
+                ]
+            }
+        ];
+
+        let currentLang = 'en';
+        let currentRoundIndex = 0;
+        let currentQuestionIndex = 0;
+        let roundScore = 0;
+        let totalScore = 0;
+        let isCorrectState = false;
+
+        // DOM Elements
+        const targetEl = document.getElementById('target-number');
+        const inputEl = document.getElementById('user-input');
+        const feedbackBox = document.getElementById('feedback-box');
+        const checkBtn = document.getElementById('check-btn');
+        const gameArea = document.getElementById('game-area');
+        const roundScreen = document.getElementById('round-screen');
+        const victoryScreen = document.getElementById('victory-screen');
+        const headerBg = document.getElementById('header-bg');
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            updateUI();
+        }
+
+        function updateUI() {
+            const t = i18n[currentLang];
+            const currentRound = gameRounds[currentRoundIndex];
+            
+            // Static text
+            document.getElementById('lang-btn-text').textContent = t.langBtn;
+            document.getElementById('ui-title').textContent = t.title;
+            document.getElementById('ui-subtitle').textContent = currentLang === 'en' ? currentRound.title_en : currentRound.title_zh;
+            document.getElementById('ui-rules-title').textContent = t.rulesTitle;
+            document.getElementById('ui-rule1').innerHTML = t.rule1;
+            document.getElementById('ui-rule2').innerHTML = t.rule2;
+            document.getElementById('ui-rule3').innerHTML = t.rule3;
+            document.getElementById('ui-instruction').textContent = t.instruction;
+            inputEl.placeholder = t.placeholder;
+            
+            // Round & Victory text
+            document.getElementById('ui-round-complete').textContent = t.roundComplete;
+            document.getElementById('ui-btn-continue').textContent = t.btnContinue;
+            document.getElementById('ui-btn-quit').textContent = t.btnQuit;
+            document.getElementById('ui-victory-title').textContent = t.victoryTitle;
+            document.getElementById('ui-play-again').textContent = t.playAgain;
+
+            // Header Color update based on round
+            headerBg.className = `${currentRound.color} text-white p-6 text-center relative transition-colors duration-500`;
+
+            // Dynamic text (Game Area)
+            if (!gameArea.classList.contains('hidden')) {
+                document.getElementById('question-counter').textContent = `${t.questionPrefix} ${currentQuestionIndex + 1} / 5`;
+                document.getElementById('score-display').textContent = `${t.scorePrefix} ${roundScore} ⭐`;
+                checkBtn.textContent = isCorrectState ? t.btnNext : t.btnCheck;
+
+                if (!feedbackBox.classList.contains('hidden')) {
+                    if (isCorrectState) {
+                        showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                    } else if (inputEl.value.trim() === "") {
+                        showFeedback(t.errEmpty, "bg-yellow-100 text-yellow-700 border-2 border-yellow-300");
+                    } else {
+                        let hint = currentLang === 'en' ? currentRound.questions[currentQuestionIndex].trap_en : currentRound.questions[currentQuestionIndex].trap_zh;
+                        showFeedback(`${t.msgIncorrect} <br><span class="text-sm font-normal block mt-2">${t.hintPrefix} ${hint}</span>`, "bg-red-100 text-red-700 border-2 border-red-300");
+                    }
+                }
+            }
+
+            // Dynamic text (Round Screen)
+            if (!roundScreen.classList.contains('hidden')) {
+                document.getElementById('round-score').innerHTML = t.roundScore.replace('{roundScore}', roundScore);
+                if (currentRoundIndex + 1 < gameRounds.length) {
+                    let nextTitle = currentLang === 'en' ? gameRounds[currentRoundIndex + 1].title_en : gameRounds[currentRoundIndex + 1].title_zh;
+                    document.getElementById('next-round-preview').textContent = t.nextPreview.replace('{nextTitle}', nextTitle);
+                }
+            }
+
+            // Dynamic text (Victory Screen)
+            if (!victoryScreen.classList.contains('hidden')) {
+                let maxPossible = (currentRoundIndex + 1) * 5; 
+                let desc = t.victoryDesc.replace('{totalScore}', totalScore).replace('{maxScore}', maxPossible);
+                document.getElementById('final-score').innerHTML = desc;
+            }
+        }
+
+        function loadQuestion() {
+            const currentRound = gameRounds[currentRoundIndex];
+            targetEl.textContent = currentRound.questions[currentQuestionIndex].num;
+            inputEl.value = '';
+            inputEl.focus();
+            feedbackBox.classList.add('hidden');
+            isCorrectState = false;
+            
+            checkBtn.onclick = checkAnswer;
+            checkBtn.classList.remove('bg-green-500', 'hover:bg-green-600');
+            checkBtn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            
+            updateUI(); 
+            
+            // Pop animation
+            targetEl.classList.remove('pop');
+            void targetEl.offsetWidth; 
+            targetEl.classList.add('pop');
+        }
+
+        function checkAnswer() {
+            const userAnswer = inputEl.value.trim();
+            const currentRound = gameRounds[currentRoundIndex];
+            const correctAnswer = currentRound.questions[currentQuestionIndex].ans;
+            const t = i18n[currentLang];
+
+            if (userAnswer === "") {
+                showFeedback(t.errEmpty, "bg-yellow-100 text-yellow-700 border-2 border-yellow-300");
+                inputEl.classList.add('shake');
+                setTimeout(() => inputEl.classList.remove('shake'), 500);
+                return;
+            }
+
+            if (userAnswer === correctAnswer) {
+                // Correct
+                roundScore++;
+                totalScore++;
+                isCorrectState = true;
+                showFeedback(t.msgCorrect, "bg-green-100 text-green-700 border-2 border-green-300");
+                
+                checkBtn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                checkBtn.classList.add('bg-green-500', 'hover:bg-green-600');
+                checkBtn.onclick = nextQuestion;
+                updateUI();
+            } else {
+                // Incorrect
+                inputEl.classList.add('shake');
+                setTimeout(() => inputEl.classList.remove('shake'), 500);
+                
+                let hint = currentLang === 'en' ? currentRound.questions[currentQuestionIndex].trap_en : currentRound.questions[currentQuestionIndex].trap_zh;
+                showFeedback(`${t.msgIncorrect} <br><span class="text-sm font-normal block mt-2">${t.hintPrefix} ${hint}</span>`, "bg-red-100 text-red-700 border-2 border-red-300");
+            }
+        }
+
+        function showFeedback(htmlMessage, classes) {
+            feedbackBox.innerHTML = htmlMessage;
+            feedbackBox.className = `mt-6 p-4 rounded-xl text-lg font-bold pop ${classes}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < 5) {
+                loadQuestion();
+            } else {
+                endRound();
+            }
+        }
+
+        function endRound() {
+            gameArea.classList.add('hidden');
+            
+            if (currentRoundIndex >= gameRounds.length - 1) {
+                // Was the last round
+                showVictory();
+            } else {
+                // Show intermediate round screen
+                roundScreen.classList.remove('hidden');
+                updateUI();
+            }
+        }
+
+        function startNextRound() {
+            currentRoundIndex++;
+            currentQuestionIndex = 0;
+            roundScore = 0;
+            
+            roundScreen.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function quitGame() {
+            roundScreen.classList.add('hidden');
+            showVictory();
+        }
+
+        function showVictory() {
+            gameArea.classList.add('hidden');
+            roundScreen.classList.add('hidden');
+            victoryScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // Allow pressing 'Enter'
+        inputEl.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                checkBtn.click();
+            }
+        });
+
+        // Initialize UI
+        updateUI();
+        loadQuestion();
+
+    </script>
+</body>
+</html>
